@@ -12,7 +12,8 @@ status: done
 
 - 지금 판정할 것: 없음. task 2절 글자대로 옮겼다.
 - 작은 변경 예외: 바꾼 파일이 둘이고 batch 가 하나라서 impl-plan·impl-worker subagent 없이 무인 워커 세션이 직접 구현했다.
-- 게이트 래퍼는 red 다. 다섯 게이트 모두 `apps/web/package.json` 이 없다는 ENOENT·`npm ci` 사용법 오류로 실패했다. 앱 골격은 TASK-0a 몫이고 cut base(`origin/epic/group-buy-order-reconciler` 431ad2f)에도 `apps/web` 이 없다. 이 task 의 두 파일은 게이트 명령이 읽지 않는다. task 3절도 "job 명령이 실제로 도는지는 TASK-0a 의 V1·V2·V3 가 본다" 고 적었다.
+- 첫 판에서는 게이트 래퍼가 red 였다. 다섯 게이트 모두 `apps/web/package.json` 이 없다는 ENOENT·`npm ci` 사용법 오류로 실패했다. 그때 cut base(`origin/epic/group-buy-order-reconciler` 431ad2f)에는 앱 골격(TASK-0a 몫)이 없었다.
+- TASK-0a 가 머지된 뒤 epic root(11d321e)가 PR 가지에 합쳐졌다(cff4ef2). 같은 래퍼를 다시 돌려 다섯 게이트가 모두 green 이다. 이 task 의 두 파일은 바꾸지 않았다.
 
 ## 1. 영향 파일
 
@@ -44,3 +45,4 @@ status: done
 | batch | 테스트 | 게이트 | 비고 |
 |---|---|---|---|
 | 1 | 없음(설정 파일 두 개만 더했다. 코드 시험 대상이 없다) | `GATE_VERIFY_RESULT=red checks=5 sha=431ad2f` | 다섯 게이트 모두 `apps/web/package.json` ENOENT. base 부터 red 이고 이 task 파일과 무관하다 |
+| 1(재검증) | 없음 | `GATE_VERIFY_RESULT=green checks=5 sha=cff4ef2` | epic root(TASK-0a 머지)를 합친 가지에서 다시 돌렸다. lint·typecheck·test·build 모두 통과 |
