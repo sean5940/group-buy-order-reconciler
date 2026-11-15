@@ -1,0 +1,39 @@
+import { defineConfig, globalIgnores } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
+
+// 네트워크 경계(REQ-005, CIC-0001): 네트워크 API 는 lib/analytics/**·lib/preregister/** 에서만 쓴다.
+const networkGlobals = [
+  { name: 'fetch', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { name: 'XMLHttpRequest', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { name: 'WebSocket', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { name: 'EventSource', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+];
+
+const networkProperties = [
+  { object: 'navigator', property: 'sendBeacon', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { object: 'window', property: 'fetch', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { object: 'window', property: 'XMLHttpRequest', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { object: 'window', property: 'WebSocket', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { object: 'window', property: 'EventSource', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+  { object: 'globalThis', property: 'fetch', message: '네트워크 요청은 lib/analytics/**·lib/preregister/** 에서만 보낸다(CIC-0001).' },
+];
+
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  {
+    rules: {
+      'no-restricted-globals': ['error', ...networkGlobals],
+      'no-restricted-properties': ['error', ...networkProperties],
+    },
+  },
+  {
+    files: ['lib/analytics/**', 'lib/preregister/**'],
+    rules: {
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
+    },
+  },
+  globalIgnores(['.next/**', 'out/**', 'node_modules/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**']),
+]);
