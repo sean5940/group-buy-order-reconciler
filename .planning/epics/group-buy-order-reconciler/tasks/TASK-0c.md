@@ -4,10 +4,10 @@ doc-type: task
 template-version: task/v1.0
 created: 2026-11-16
 last-reviewed: 2026-11-16
-status: todo
+status: blocked
 epic-key: group-buy-order-reconciler
 task-id: TASK-0c
-deps: []
+deps: [TASK-0a]
 kind: scaffold
 owner_function: infra
 risk: low
@@ -50,7 +50,7 @@ superseded-by: null
 
 ## 3. 의존성
 
-- 선행 task: 없음(TASK-0d 와 나란히 돈다. job 명령이 부르는 앱은 TASK-0a 가 만들고 그 명령이 실제로 도는지는 TASK-0a 의 V1·V2·V3 가 본다)
+- 선행 task: TASK-0a(앱 `apps/web` 이 있어야 게이트와 로컬 CI job 이 돈다. 게이트 다섯 줄과 job 의 `run:` 이 모두 `npm --prefix apps/web ...` 라서 앱이 없으면 이 task 의 PR 이 게이트 red 로 막힌다. job 명령이 실제로 도는지는 TASK-0a 의 V1·V2 가 본다. `firestore.rules` 스텁도 TASK-0a 가 만든다)
 - 외부 자원·결정: 없음
 
 ## 4. 검증 기준
@@ -67,3 +67,9 @@ superseded-by: null
 - 정본 사본: `context/TASK-0c.md`(ADR-0001 7절 원문, ADR-0001 2절 사전 등록 줄, 테스트 계획 4절 리포트 줄, 등록부 3절).
 - 인수 시험 job 명령은 ADR 그대로 에뮬레이터로 감싼다. 같은 감싸기를 `ultra.config.json` 의 `tc_runners.wrap` 이 쓴다.
 - 지난 계획(반복 1)은 `firebase.json` 을 QA task TASK-0d 와 엔지니어 task TASK-2 에 나눠 맡겼다. Product `pipeline.yaml` 이 `firebase.json` 을 인프라 소유로 두어 S4a 게이트가 `task_path_foreign` 으로 막아서 이 task 로 모았다.
+
+### blocked 사유 (2026-11-16)
+
+멈춘 이유: 메인 루트 설정으로 다시 돌린 게이트가 red 다 (`gate_red`)
+재개 조건: 게이트 red 원인을 고친 커밋을 PR 브랜치에 올린 뒤 todo 로 되돌린다
+근거: PR #1 (https://github.com/sean5940/group-buy-order-reconciler/pull/1) · head eecea45 · 게이트: GATE_VERIFY_RESULT=red checks=5 sha=eecea45 tree=e50938752483b4e8c6346d6cf9c77cbc614327ba tests=unset · 실패: gate: npm --prefix apps/web ci --prefer-offline, gate: npm --prefix apps/web run lint, gate: npm --prefix apps/web run typecheck, gate: npm --prefix apps/web test -- --reporter=default --reporter=json --outputFile.json=test-report.json, gate: npm --prefix apps/web ci && npm --prefix apps/web run bu… · 검증: ultra_verify (2026-11-16)
