@@ -69,7 +69,7 @@ npm --prefix apps/web test -- --reporter=default --reporter=json --outputFile.js
 npm --prefix apps/web ci && npm --prefix apps/web run build
 ```
 
-Playwright JSON 리포트 경로는 TASK-0a 의 `playwright.config.ts` 가 정한 `apps/web/playwright-report.json` 이다.
+Playwright JSON 리포트 경로는 TASK-0d 의 `playwright.config.ts` 가 정한 `apps/web/playwright-report.json` 이다.
 
 ## 4. ADR-0001 2절 사전 등록 줄(firebase.json 근거)
 
