@@ -12,14 +12,15 @@ status: draft
 
 - 지금 판정할 것: 없음. 앞 판에서 막혔던 "게이트가 앱 디렉터리를 전제한다" 는 TASK-0a(앱 뼈대)와 TASK-0c(에뮬레이터 설정)가 epic 에 머지되고 하네스가 그 끝을 이 가지에 합쳐 풀렸다. 게이트 다섯 개가 green 이다.
 - 앞 판의 `scope_violation` 근거(`.planning/ultra-logs/*` 세 파일, Product `discoveries.md`)는 이 PR diff 에 없다. 이 가지가 epic 대비 바꾸는 파일은 아래 1절 목록뿐이다(`git diff --stat origin/epic/group-buy-order-reconciler`).
+- 루트 `.tool-versions`·`.gitignore` 는 QA 소유 밖이라 하네스 수리 세션이 별도 PR(#4)로 epic 에 먼저 머지했고 이 가지는 그 epic 끝을 합쳤다(4c7d3db). 그래서 두 파일은 이 PR diff 에 없다. V1·V2·V3·V6 은 epic 에 있는 두 파일로 확인했다.
 - 미결 사안: 없음.
 - 가정: task 2절이 Playwright 설정에 적지 않은 `workers: 1` 을 더했다. TC-008·011 이 같은 Firestore 에뮬레이터를 비우고 읽어서 병렬로 돌면 서로의 문서를 지운다.
 - 작은 변경 예외: batch 가 하나이고 바꾸는 파일이 시험 묶음 하나라 impl-plan·impl-worker subagent 없이 워커 세션이 직접 썼다.
 
 ## 1. 범위
 
-- `.tool-versions`: `java zulu-21.54.109` 한 줄(앞 판 커밋 그대로).
-- `.gitignore`: task 2절 목록 열 줄(앞 판 커밋 그대로).
+- `.tool-versions`: `java zulu-21.54.109` 한 줄. 이 PR 이 아니라 PR #4 로 epic 에 들어갔다.
+- `.gitignore`: task 2절 목록 열 줄. 이 PR 이 아니라 PR #4 로 epic 에 들어갔다.
 - `apps/web/playwright.config.ts`: `testDir: 'e2e'`, Chromium 하나(뷰포트 390×844), `timezoneId: 'Asia/Seoul'`, `locale: 'ko-KR'`, `acceptDownloads: true`, `expect.timeout` 5000, 리포터 list·json(`playwright-report.json`), `webServer` 는 `python3 -m http.server 4173 --directory out`(`reuseExistingServer: false`), `workers: 1`.
 - `apps/web/e2e/support.ts`: 공용 도우미. 단언을 두지 않는다. UX Key 는 `lib/ux-keys.ts` 의 `UX_KEYS` 값을 쓴다. 에뮬레이터 REST 는 Playwright `request` 픽스처로 부른다(전역 `fetch` 금지 린트 경계). `bank-euckr.csv` 는 `iconv-lite` 로 `bank.csv` 를 EUC-KR 로 바꾼 버퍼다.
 - `apps/web/e2e/ledger.spec.ts`: TC-001~006.
@@ -64,3 +65,16 @@ status: draft
 - 리뷰 반영 뒤 확인: 게이트 래퍼 `GATE_VERIFY_RESULT=green checks=5`. CIC-0005 는 세 번 다시 돌렸으나 8080·4400 포트를 다른 프로세스가 잡아 에뮬레이터가 뜨지 않았다(한 번은 뜬 직후 `An unexpected error` 로 끝났다). 그래서 포트를 4179 로 잠깐 바꿔 Playwright 만 돌렸고 12건 모두 failed, 오류 메시지 24줄 모두 `expect(locator)`, passed·skipped·timedOut 0건이었다. 설정은 4173 으로 되돌렸다. V4 의 CIC-0005 그대로 실행 결과는 리뷰 반영 전 판이다(바뀐 곳은 모두 첫 단언 뒤라 스텁 위 결과에는 영향이 없다).
 - 리뷰가 남긴 한계: 스텁 위에서는 12건 모두 첫 단언에서 멈춰 그 뒤의 도우미(행 찾기·고르기·파일 선택 창·CSV 파싱·dataLayer 읽기)는 실제 DOM 에서 돈 적이 없다. 구현 task 가 green 으로 가는 길에서 처음 돈다.
 - 실수로 저장소 루트에서 설정 없이 `playwright test` 를 한 번 돌려 루트에 `test-results/` 가 생겼다. `git add` 뒤 `git rm -r -f` 로 지웠다.
+
+### epic 합친 뒤 다시 확인 (2026-11-17, head 4c7d3db)
+
+- 남은 일은 V4·V5 확인이었다. 시험 코드는 8d4a9bf 뒤로 바뀌지 않았고 이번에도 고치지 않았다.
+- V1: 저장소 루트 `java -version` 이 `openjdk version "21.0.13.0.3"`, `Zulu21.54+109-CA` 를 냈다.
+- 게이트 래퍼: `GATE_VERIFY_RESULT=green checks=5 sha=4c7d3db`.
+- 처음 돌린 시험은 Chromium 판(1255)이 이 기기에 없어 브라우저 띄우기에서 12건이 실패했다. 단언 실패가 아니라 환경 문제라 `npm --prefix apps/web exec -- playwright install chromium` 으로 받았다(task 3절 외부 자원).
+- V4: CIC-0005 명령 그대로는 세 번 모두 에뮬레이터가 뜨지 못했다. 두 번은 `Port 8080 is not open`(4400·4500 도 잡힘), 한 번은 포트 확인을 지난 뒤 `firestore-debug.log` 에 `java.net.BindException: Address already in use` 를 남기고 끝났다. 이 기기에 앞 세션이 남긴 에뮬레이터가 떠 있는 것으로 보고, 워커는 프로세스를 끌 수 없다. 감싸기 없이 `test:acceptance` 를 돌렸을 때는 4173 을 다른 프로세스가 잡아 webServer 가 뜨지 않았다. 그래서 앞 판처럼 설정 포트를 4179 로 잠깐 바꿔 `out/`(바로 앞 `build:acceptance` 결과)에 Playwright 만 돌렸고 설정은 4173 으로 되돌렸다(커밋에 포트 변경 없음).
+- V4 결과(`apps/web/playwright-report.json`): TC-001~TC-012 각 1건, `unexpected` 12·`expected` 0·`skipped` 0·`flaky` 0. 오류 메시지 24줄(시험마다 2줄)이 모두 `expect(` 로 시작한다. 첫 실패 자리는 스텁에 처음 닿는 `toBeVisible()` 단언이다.
+- V5: `support.ts` 의 `expect(` 0건. 세 spec 파일의 `expect(` 줄은 모두 `test(` 와 그 닫는 `});` 사이에 있다. 훅은 `routeGtag`·`page.goto`·`clearEmulator` 만 부른다.
+- V6: 위 실행 뒤 `git status --short` 는 빈 출력이다(루트 `test-results/` 는 루트에서 잘못 부른 `npx playwright test` 가 남긴 것이라 지웠다). `firestore-debug.log`·`apps/web/out/`·`apps/web/playwright-report.json`·`apps/web/acceptance-report.json` 은 `--ignored` 에서만 보인다.
+- 한계: CIC-0005 명령 그대로의 실행(에뮬레이터 안)은 이번 판에서 확인하지 못했다. 스텁 위에서는 모든 시험이 에뮬레이터 REST 를 부르기 전 첫 단언에서 멈춘다. `pricing.spec.ts` 의 `beforeEach` 만 `clearEmulator` 를 부르는데 이번 실행에서 그 훅이 실패하지 않았다. `request.delete` 는 상태 코드로 던지지 않아서 8080 에서 무언가 연결을 받았다는 것까지만 알 수 있고 그것이 Firestore 에뮬레이터였는지는 확인하지 못했다. 에뮬레이터 안 실행은 검증의 tc_runners 가 다시 돈다.
+- PR #2 본문에는 두 루트 파일을 더한다고 적힌 앞 판 서술이 남아 있을 수 있다. 무인 워커는 게시한 본문을 고치지 않아 이 문서에 사실을 적는다.
