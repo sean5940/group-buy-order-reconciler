@@ -95,6 +95,8 @@ export async function submitChat(page: Page, chatFixture: string): Promise<void>
 
 // 열 고르기 묶음 안 선택 칸을 주어진 열 이름으로 맞춘다. 이미 그 값이면 그대로 둔다.
 export async function chooseColumn(page: Page, group: Locator, label: string): Promise<void> {
+  // 열 고르기는 거래내역을 읽은 뒤에 나온다. 나타날 때까지 기다린 뒤 select 가 있는지 센다.
+  await group.waitFor();
   const native = group.locator('select');
   if ((await native.count()) > 0) {
     await native.first().selectOption({ label });

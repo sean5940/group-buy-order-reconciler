@@ -118,6 +118,8 @@ test('TC-group-buy-order-reconciler-010 입금 대조와 거래내역 실패 이
 
   await expect(ux(page, K.bankPaste)).toBeVisible();
   await ux(page, K.bankPaste).fill('오늘 저녁 입금 확인 부탁');
+  // 읽는 시점을 명세가 정하지 않아 입력 뒤 칸을 벗어나는 것까지 한다.
+  await ux(page, K.bankPaste).blur();
   await expect(ux(page, K.bankSection)).toContainText(
     '거래내역에서 표를 찾지 못했어요. CSV 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
   );
@@ -137,6 +139,7 @@ test('TC-group-buy-order-reconciler-010 입금 대조와 거래내역 실패 이
   await linkTo(page, '최유나');
   await expect(ux(page, K.paidGroup)).toContainText('손으로 이음');
   expect(await dataLayerEvents(page, 'reconcile_complete')).toEqual(expected);
+  expect(await dataLayerEvents(page, 'bank_parse_failed')).toHaveLength(1);
 });
 
 test('TC-group-buy-order-reconciler-012 동의 전이나 거절 뒤에는 GA4 를 부르지 않는다', async ({ page }) => {

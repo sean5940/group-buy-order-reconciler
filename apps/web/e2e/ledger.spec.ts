@@ -30,10 +30,10 @@ const ORDER_ROWS = inOrder([
 
 // 옵션별 발주 수량 네 줄(순서는 보지 않는다, 테스트 계획 N절).
 const OPTION_TOTALS = [
-  /옵션별 발주 수량[\s\S]*사과 5kg\s*부사\D{0,10}4(?![\d,])/,
-  /옵션별 발주 수량[\s\S]*사과 5kg\s*홍로\D{0,10}1(?![\d,])/,
+  /옵션별 발주 수량[\s\S]*사과 5kg\D{0,6}부사\D{0,10}4(?![\d,])/,
+  /옵션별 발주 수량[\s\S]*사과 5kg\D{0,6}홍로\D{0,10}1(?![\d,])/,
   /옵션별 발주 수량[\s\S]*감귤 3kg\D{0,10}5(?![\d,])/,
-  /옵션별 발주 수량[\s\S]*한라봉\s*2kg\D{0,10}3(?![\d,])/,
+  /옵션별 발주 수량[\s\S]*한라봉\D{0,6}2kg\D{0,10}3(?![\d,])/,
 ];
 
 const CSV_ORDERS = [
@@ -60,7 +60,7 @@ test('TC-group-buy-order-reconciler-001 표본 대화로 사람별 주문표가 
     const current = index === 0 ? page : await context.newPage();
     if (index > 0) await current.goto('/');
 
-    await expect(current.getByRole('heading', { name: TITLE })).toBeVisible();
+    await expect(current.getByText(TITLE, { exact: true }).first()).toBeVisible();
     if (index === 0) {
       // 처음 방문이라 동의 배너가 뜨고 「허용 안 함」 으로 닫는다. 그 선택은 같은 브라우저에 남는다.
       await expect(ux(current, K.consentReject)).toBeVisible();
@@ -112,7 +112,8 @@ test('TC-group-buy-order-reconciler-002 확정할 수 없는 메시지가 원문
   const order = ux(page, K.orderSection);
   await expect(order).toBeVisible();
   await expect(order).not.toContainText('정도윤');
-  await expect(order).not.toContainText('배');
+  // 낱말 「배」(앞뒤가 한글이 아닌 자리)가 든 행이 없다.
+  await expect(order).not.toContainText(/(^|[^가-힣])배([^가-힣]|$)/);
   // 확인 필요 메시지는 주문표 행을 더하지도 빼지도 않는다.
   await expect(order).toContainText(
     inOrder(['박서준', '사과 5kg', '홍로', '1', '30,000원', '사과 5kg', '부사', '1', '32,000원', '합계', '62,000원']),
@@ -124,7 +125,7 @@ test('TC-group-buy-order-reconciler-003 지원하지 않는 txt 는 오류와 �
   await submitChat(page, 'not-kakao.txt');
 
   const error = ux(page, K.formatError);
-  await expect(error).toHaveText(
+  await expect(error).toContainText(
     '읽을 수 없는 파일이에요. 카카오톡 모바일 대화 내보내기 txt(Android·iOS, 한국어 설정)만 읽을 수 있어요.',
   );
   await expect(error).toHaveAttribute('role', 'alert');

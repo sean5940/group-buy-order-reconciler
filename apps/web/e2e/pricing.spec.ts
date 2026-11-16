@@ -23,7 +23,8 @@ test.beforeEach(async ({ context, request }) => {
 });
 
 test('TC-group-buy-order-reconciler-008 가격 안내에서 이메일을 내면 등록 완료가 보인다', async ({ page, context, request }) => {
-  // 동작 가: 맞는 이메일을 낸다.
+  // 동작 가: 맞는 이메일을 낸다. 수신처 요청을 세는 기준이 살아 있는지 여기서 함께 본다.
+  const firstRecords = recordRequests(page);
   await page.goto('/pricing/');
   await expect(ux(page, K.emailInput)).toBeVisible();
   await ux(page, K.emailInput).fill('tc008@example.com');
@@ -36,6 +37,7 @@ test('TC-group-buy-order-reconciler-008 가격 안내에서 이메일을 내면 
       ),
     )
     .toHaveLength(1);
+  expect(firstRecords.filter((record) => record.includes(PREREGISTER_PATH)).length).toBeGreaterThan(0);
 
   // 동작 나: 새로 연 페이지에서 형식이 틀린 이메일을 낸다.
   const second = await context.newPage();
