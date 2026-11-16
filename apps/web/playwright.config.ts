@@ -20,9 +20,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } },
     },
   ],
+  // 서버를 띄우기 전에 측정 ID 를 넣은 build:acceptance 로 out/ 을 다시 만든다. test:acceptance 를 거치지 않고
+  // playwright 만 부르는 실행(검증 하네스)에서도 out/ 이 없거나 측정 ID 없는 일반 빌드로 남아 있지 않게 하려는 것이다.
   webServer: {
-    command: 'python3 -m http.server 4173 --directory out',
+    command: 'npm run build:acceptance && python3 -m http.server 4173 --directory out',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
+    timeout: 300_000,
   },
 });

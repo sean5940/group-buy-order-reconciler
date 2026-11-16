@@ -194,17 +194,21 @@ export function inOrder(parts: readonly string[]): RegExp {
 const EMULATOR = 'http://127.0.0.1:8080';
 const PROJECT_PATH = 'projects/demo-gonggu-jangbu/databases/(default)/documents';
 
+// 에뮬레이터가 떠 있지 않으면 연결 오류를 삼킨다. 훅이 예외로 끝나면 시험이 단언이 아니라 예외로 red 가 되기 때문이다.
+// 에뮬레이터가 없을 때 사전 등록 시험은 아래 readPreregistrations 가 빈 목록을 내 단언에서 실패한다.
 export async function clearEmulator(request: APIRequestContext): Promise<void> {
-  await request.delete(`${EMULATOR}/emulator/v1/${PROJECT_PATH}`);
+  await request.delete(`${EMULATOR}/emulator/v1/${PROJECT_PATH}`).catch(() => undefined);
 }
 
 export type PreregistrationDoc = { email?: string; source?: string };
 
 export async function readPreregistrations(request: APIRequestContext): Promise<PreregistrationDoc[]> {
-  const response = await request.get(`${EMULATOR}/v1/${PROJECT_PATH}/preregistrations`, {
-    headers: { Authorization: 'Bearer owner' },
-  });
-  if (!response.ok()) return [];
+  const response = await request
+    .get(`${EMULATOR}/v1/${PROJECT_PATH}/preregistrations`, {
+      headers: { Authorization: 'Bearer owner' },
+    })
+    .catch(() => undefined);
+  if (!response?.ok()) return [];
   const body = (await response.json()) as {
     documents?: { fields?: Record<string, { stringValue?: string }> }[];
   };

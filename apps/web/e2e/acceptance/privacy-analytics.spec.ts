@@ -13,7 +13,7 @@ import {
   routeGtag,
   submitChat,
   ux,
-} from './support';
+} from '../support';
 
 // analytics-spec 1절 매개변수 고정 값.
 const ALLOWED_VALUES: Record<string, readonly string[]> = {

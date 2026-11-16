@@ -21,11 +21,12 @@ status: draft
 
 - `.tool-versions`: `java zulu-21.54.109` 한 줄. 이 PR 이 아니라 PR #4 로 epic 에 들어갔다.
 - `.gitignore`: task 2절 목록 열 줄. 이 PR 이 아니라 PR #4 로 epic 에 들어갔다.
-- `apps/web/playwright.config.ts`: `testDir: 'e2e'`, Chromium 하나(뷰포트 390×844), `timezoneId: 'Asia/Seoul'`, `locale: 'ko-KR'`, `acceptDownloads: true`, `expect.timeout` 5000, 리포터 list·json(`playwright-report.json`), `webServer` 는 `python3 -m http.server 4173 --directory out`(`reuseExistingServer: false`), `workers: 1`.
+- `apps/web/playwright.config.ts`: `testDir: 'e2e'`, Chromium 하나(뷰포트 390×844), `timezoneId: 'Asia/Seoul'`, `locale: 'ko-KR'`, `acceptDownloads: true`, `expect.timeout` 5000, 리포터 list·json(`playwright-report.json`), `webServer` 는 `npm run build:acceptance && python3 -m http.server 4173 --directory out`(`reuseExistingServer: false`, `timeout` 300초), `workers: 1`.
 - `apps/web/e2e/support.ts`: 공용 도우미. 단언을 두지 않는다. UX Key 는 `lib/ux-keys.ts` 의 `UX_KEYS` 값을 쓴다. 에뮬레이터 REST 는 Playwright `request` 픽스처로 부른다(전역 `fetch` 금지 린트 경계). `bank-euckr.csv` 는 `iconv-lite` 로 `bank.csv` 를 EUC-KR 로 바꾼 버퍼다.
-- `apps/web/e2e/ledger.spec.ts`: TC-001~006.
-- `apps/web/e2e/privacy-analytics.spec.ts`: TC-007·009·010·012.
-- `apps/web/e2e/pricing.spec.ts`: TC-008·011.
+- `apps/web/e2e/acceptance/ledger.spec.ts`: TC-001~006.
+- `apps/web/e2e/acceptance/privacy-analytics.spec.ts`: TC-007·009·010·012.
+- `apps/web/e2e/acceptance/pricing.spec.ts`: TC-008·011.
+- 시험 파일은 `e2e/` 바로 아래가 아니라 `e2e/acceptance/` 에 둔다. 아래 「red_first_missing 다시 연 판」 참조.
 - 바꾸지 않은 것: `firebase.json`, `apps/web/` 아래 e2e·Playwright 설정 밖 파일(앱·스텁·`package.json`·ESLint 설정·표본 파일), CI workflow, `ultra.config.json`.
 
 ## 2. batch
@@ -78,3 +79,19 @@ status: draft
 - V6: 위 실행 뒤 `git status --short` 는 빈 출력이다(루트 `test-results/` 는 루트에서 잘못 부른 `npx playwright test` 가 남긴 것이라 지웠다). `firestore-debug.log`·`apps/web/out/`·`apps/web/playwright-report.json`·`apps/web/acceptance-report.json` 은 `--ignored` 에서만 보인다.
 - 한계: CIC-0005 명령 그대로의 실행(에뮬레이터 안)은 이번 판에서 확인하지 못했다. 스텁 위에서는 모든 시험이 에뮬레이터 REST 를 부르기 전 첫 단언에서 멈춘다. `pricing.spec.ts` 의 `beforeEach` 만 `clearEmulator` 를 부르는데 이번 실행에서 그 훅이 실패하지 않았다. `request.delete` 는 상태 코드로 던지지 않아서 8080 에서 무언가 연결을 받았다는 것까지만 알 수 있고 그것이 Firestore 에뮬레이터였는지는 확인하지 못했다. 에뮬레이터 안 실행은 검증의 tc_runners 가 다시 돈다.
 - PR #2 본문에는 두 루트 파일을 더한다고 적힌 앞 판 서술이 남아 있을 수 있다. 무인 워커는 게시한 본문을 고치지 않아 이 문서에 사실을 적는다.
+
+### red_first_missing 다시 연 판 (2026-11-17, head 5a31824 위)
+
+- 막힌 까닭: 검증 하네스의 「인수 시험을 뺀 실행」 은 `apps/web` 에서 `vitest run --exclude "**/acceptance/**" --exclude "**/node_modules/**" --exclude ".worktrees/**"` 를 돈다. 시험 파일이 `e2e/*.spec.ts` 에 있어 이 제외에 걸리지 않았고 vitest 가 Playwright 시험을 읽다 로딩 실패를 냈다(근거의 `exclude_failed` 세 줄). 또 저장소에 `ultra.config.json` 이 없어 하네스가 추론한 Playwright 실행은 인수 시험 디렉터리를 `e2e/acceptance` 로 넘긴다. 그 디렉터리가 없어 인수 실행 TC 수가 0(`counts: {}`)이었다.
+- 고친 것 (1) 세 spec 파일을 `apps/web/e2e/acceptance/` 로 옮겼다. 시험 몸은 그대로고 `support` import 경로만 `../support` 로 바뀌었다. `testDir: 'e2e'` 는 그대로라 CIC-0005 의 `playwright test` 도 같은 12건을 돈다.
+- 고친 것 (2) `playwright.config.ts` 의 `webServer` 가 서버를 띄우기 전에 `npm run build:acceptance` 를 돈다(`timeout` 300초). 하네스 추론 실행에는 준비 빌드가 없어 `out/` 이 없거나 게이트의 일반 빌드(측정 ID 없음)로 남는다. 그러면 webServer 가 404 로 뜨지 못하거나 이벤트 TC 가 구현 뒤에도 측정 ID 없이 돈다. 대가로 CIC-0005 경로에서는 빌드를 두 번 한다. 가정: task 2절은 webServer 명령을 `python3 -m http.server ...` 하나로 적었는데 앞에 빌드를 붙였다.
+- 고친 것 (3) `support.ts` 의 `clearEmulator`·`readPreregistrations` 가 연결 오류를 삼킨다. 하네스 추론 실행은 에뮬레이터로 감싸지 않아서 `beforeEach` 의 `request.delete` 가 연결 거부 예외를 던지면 TC-008·011 이 단언이 아니라 예외로 red 가 된다. 에뮬레이터가 없으면 읽기는 빈 목록을 내 TC-008 의 `toHaveLength(1)` 단언에서 실패한다.
+- 게이트 래퍼: `GATE_VERIFY_RESULT=green checks=5`(cut base `origin/epic/group-buy-order-reconciler`).
+- 인수 시험을 뺀 실행(하네스와 같은 제외 세 개, `apps/web` 에서 `npx vitest run`): 시험 파일 1개, 4건 통과(`lib/ux-keys.test.ts`).
+- 인수 실행(하네스 추론과 같은 꼴, 에뮬레이터 없이 `apps/web` 에서 `npx playwright test e2e/acceptance`): `playwright-report.json` 의 `expected` 0·`unexpected` 12·`skipped` 0·`flaky` 0, 최상위 `errors` 빈 배열. 오류 메시지 24줄(시험마다 2줄)이 모두 `Error: expect(locator)` 로 시작한다. TC-001~TC-012 각 1건.
+- V4 CIC-0005 그대로: 이번에도 `Port 8080 is not open on 127.0.0.1` 로 에뮬레이터가 뜨지 못했다. 이 기기에 남은 다른 에뮬레이터가 포트를 잡고 있고 워커는 프로세스를 끌 수 없다. 스텁 위 시험은 에뮬레이터 REST 에 닿기 전 첫 단언에서 멈추므로 위 인수 실행 결과와 같을 것으로 보지만 감싼 실행 그대로는 확인하지 못했다.
+- V5: `support.ts` 의 `expect(` 0건. 훅은 이번에도 `routeGtag`·`page.goto`·`clearEmulator` 만 부른다. 시험 파일이 `e2e/acceptance/` 로 내려가 V5 의 `apps/web/e2e/*.ts` 꼴은 `apps/web/e2e/acceptance/*.ts` 로 읽는다.
+
+| batch | 테스트 | 게이트 | 비고 |
+|---|---|---|---|
+| 2 | `apps/web/e2e/acceptance/ledger.spec.ts`(TC-group-buy-order-reconciler-001 표본 대화로 사람별 주문표가 나온다, TC-group-buy-order-reconciler-002 확정할 수 없는 메시지가 원문과 함께 「확인 필요」에 보인다, TC-group-buy-order-reconciler-003 지원하지 않는 txt 는 오류와 지원 형식이 보인다, TC-group-buy-order-reconciler-004 내려받은 CSV 에 사람별 행과 옵션별 합계가 있다, TC-group-buy-order-reconciler-005 표본 거래내역을 넣으면 네 갈래로 나뉜다, TC-group-buy-order-reconciler-006 주인 없는 입금을 미입금 주문자에게 이으면 상태가 바뀐다), `apps/web/e2e/acceptance/privacy-analytics.spec.ts`(TC-group-buy-order-reconciler-007 처리 중 파일 내용이 네트워크로 나가지 않는다, TC-group-buy-order-reconciler-009 대화 처리와 내려받기 이벤트가 정해진 매개변수로 한 번씩 난다, TC-group-buy-order-reconciler-010 입금 대조와 거래내역 실패 이벤트가 정해진 매개변수로 난다, TC-group-buy-order-reconciler-012 동의 전이나 거절 뒤에는 GA4 를 부르지 않는다), `apps/web/e2e/acceptance/pricing.spec.ts`(TC-group-buy-order-reconciler-008 가격 안내에서 이메일을 내면 등록 완료가 보인다, TC-group-buy-order-reconciler-011 가격 안내 열람과 사전 등록 이벤트가 난다) | `GATE_VERIFY_RESULT=green checks=5` | 경로 이동과 에뮬레이터 호출 감싸기. 스텁 위 12건 모두 단언 실패 |

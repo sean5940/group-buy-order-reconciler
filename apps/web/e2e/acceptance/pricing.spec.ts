@@ -12,7 +12,7 @@ import {
   recordRequests,
   routeGtag,
   ux,
-} from './support';
+} from '../support';
 
 const DONE = '등록했어요. 구독이 열리면 이 주소로 알려 드릴게요.';
 const EMAIL_ERROR = '이메일 형식이 맞지 않아요. name@example.com 처럼 적어 주세요.';

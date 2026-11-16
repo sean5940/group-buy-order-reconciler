@@ -16,7 +16,7 @@ import {
   todayYmd,
   ux,
   type UploadFile,
-} from './support';
+} from '../support';
 
 const TITLE = '카톡 공구 주문 정리와 입금 확인';
 
