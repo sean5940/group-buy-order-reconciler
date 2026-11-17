@@ -4,6 +4,7 @@ import {
   chatParsedEvent,
   countBucket,
   reconcileCompleteEvent,
+  suggestBucket,
   type AnalyticsEvent,
   type InputSource,
 } from '@/lib/analytics/events';
@@ -20,7 +21,8 @@ import {
   type OrderSheet,
 } from '@/lib/orders/build-order-sheet';
 import { parseProductTable } from '@/lib/products/parse-product-table';
-import { reconcile, type OrdererResult, type ReconcileResult } from '@/lib/reconcile/reconcile';
+import { reconcile, reminderTargets, type OrdererResult, type ReconcileResult } from '@/lib/reconcile/reconcile';
+import { suggestOrderers } from '@/lib/reconcile/suggest';
 
 /** 처리를 시작하고 이 시간이 지나도 안 끝났으면 읽는 중 표시를 켠다(UX-01 loading). */
 export const LOADING_DELAY_MS = 300;
@@ -125,6 +127,8 @@ export interface LedgerState {
   reconciled: { format: ReadBankFormat; deposits: Deposit[] } | null;
   /** 이 주문표로 reconcile_complete 를 이미 만들었다. */
   reconcileReported: boolean;
+  /** 이 주문표로 name_suggest_shown 을 이미 만들었다. */
+  suggestReported: boolean;
   /** 값이 오를 때마다 화면이 대조 결과로 스크롤한다. */
   reconcileScrollRequest: number;
   /** 잇기 고르기를 펼친 주인 없는 입금 id. 한 번에 한 행만 펼친다. */
@@ -142,6 +146,7 @@ const NO_RECONCILE = {
   bank: initialBankState,
   reconciled: null,
   reconcileReported: false,
+  suggestReported: false,
   ...NO_PICKER,
 } satisfies Partial<LedgerState>;
 
@@ -430,25 +435,32 @@ export function canReconcile(bank: BankState): boolean {
   return bank.read !== null && bank.nameCol !== null && bank.amountCol !== null && bank.nameCol !== bank.amountCol;
 }
 
-function firstReconcileEvent(format: ReadBankFormat, result: ReconcileResult): AnalyticsEvent {
-  const unpaidCount = result.orderers.filter((orderer) => orderer.status === 'unpaid').length;
-  return reconcileCompleteEvent(format, result.unmatched.length, unpaidCount);
-}
-
-/** 대조 결과를 만든다. reconcile_complete 는 같은 주문표에서 처음 한 번만 만든다. */
-export function runReconcile(state: LedgerState): { state: LedgerState; event: AnalyticsEvent | null } {
+/**
+ * 대조 결과를 만든다. 같은 주문표에서 처음 대조할 때 reconcile_complete 를 만든다.
+ * unpaid_bucket 은 안내 문구에 들어갈 사람(미입금과 덜 낸 금액 불일치) 수다.
+ * 제안 상자가 하나 이상 보이면 그 주문표에서 처음 한 번 name_suggest_shown 을 만든다.
+ */
+export function runReconcile(state: LedgerState): { state: LedgerState; events: AnalyticsEvent[] } {
   const { read, nameCol, amountCol, timeCol } = state.bank;
-  if (state.sheet === null || read === null || nameCol === null || amountCol === null) return { state, event: null };
+  if (state.sheet === null || read === null || nameCol === null || amountCol === null) return { state, events: [] };
   const deposits = toDeposits(read.table, nameCol, amountCol, timeCol);
-  const event = state.reconcileReported ? null : firstReconcileEvent(read.format, reconcile(state.sheet, deposits, state.links));
+  const result = reconcile(state.sheet, deposits, state.links);
+  const suggested = Object.keys(suggestOrderers(result)).length;
+  const reportSuggest = suggested > 0 && !state.suggestReported;
+  const events: AnalyticsEvent[] = [];
+  if (!state.reconcileReported) {
+    events.push(reconcileCompleteEvent(read.format, result.unmatched.length, reminderTargets(result).length));
+  }
+  if (reportSuggest) events.push({ name: 'name_suggest_shown', params: { suggest_bucket: suggestBucket(suggested) } });
   return {
     state: {
       ...state,
       reconciled: { format: read.format, deposits },
       reconcileReported: true,
+      suggestReported: state.suggestReported || reportSuggest,
       reconcileScrollRequest: state.reconcileScrollRequest + 1,
     },
-    event,
+    events,
   };
 }
 
@@ -459,13 +471,16 @@ export function reconcileResultOf(state: LedgerState): ReconcileResult | null {
 
 export type ResultGroup =
   | { status: 'unmatched'; deposits: Deposit[] }
-  | { status: 'mismatch' | 'unpaid' | 'paid'; orderers: OrdererResult[] };
+  | { status: 'mismatch' | 'unpaid' | 'paid' | 'amount_check'; orderers: OrdererResult[] };
 
-/** 손이 가야 하는 순서(주인 없는 입금 → 금액 불일치 → 미입금 → 입금 완료)로 놓고 0건 묶음은 뺀다. */
+/**
+ * 손이 가야 하는 순서(주인 없는 입금 → 금액 불일치 → 미입금 → 입금 완료)로 놓고 0건 묶음은 뺀다.
+ * 판정에서 뺀 금액 확인 필요는 맨 아래다.
+ */
 export function resultGroups(result: ReconcileResult): ResultGroup[] {
   const groups: ResultGroup[] = [
     { status: 'unmatched', deposits: result.unmatched },
-    ...(['mismatch', 'unpaid', 'paid'] as const).map((status) => ({
+    ...(['mismatch', 'unpaid', 'paid', 'amount_check'] as const).map((status) => ({
       status,
       orderers: result.orderers.filter((orderer) => orderer.status === status),
     })),
@@ -502,6 +517,15 @@ export function chooseLinkTarget(state: LedgerState, ordererName: string): Ledge
 /** 입금을 주문자에게 잇고 고르기를 닫는다. 결과는 links 로 다시 판정하고 reconcile_complete 는 다시 만들지 않는다. */
 export function linkDeposit(state: LedgerState, depositId: string, ordererName: string): LedgerState {
   return { ...state, ...NO_PICKER, links: { ...state.links, [depositId]: ordererName } };
+}
+
+/** 「이 주문자에게 잇기」: 손으로 잇기와 같은 규칙으로 잇고 name_suggest_accept 를 만든다. */
+export function acceptSuggestion(
+  state: LedgerState,
+  depositId: string,
+  ordererName: string,
+): { state: LedgerState; event: AnalyticsEvent } {
+  return { state: linkDeposit(state, depositId, ordererName), event: { name: 'name_suggest_accept', params: {} } };
 }
 
 /** 「잇기 취소」: 그 입금들을 주인 없는 입금으로 되돌린다. */

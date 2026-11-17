@@ -1,16 +1,19 @@
 'use client';
 
 import { Fragment, useEffect, useRef, type JSX } from 'react';
-import { Circle, CircleCheck, CircleQuestionMark, EqualNot, Link2, type LucideIcon } from 'lucide-react';
+import { Circle, CircleCheck, CircleQuestionMark, EqualNot, Link2, Search, type LucideIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { track } from '@/lib/analytics/events';
 import type { Deposit } from '@/lib/bank/parse-bank';
 import type { OrdererResult } from '@/lib/reconcile/reconcile';
+import { suggestOrderers, type NameSuggestion } from '@/lib/reconcile/suggest';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 import { formatDepositTime, formatDiff, formatWon } from './format';
 import {
+  acceptSuggestion,
   linkCandidates,
   reconcileResultOf,
   resultGroups,
@@ -19,7 +22,7 @@ import {
   type LinkCandidate,
   type ResultGroup,
 } from './ledger-state';
-import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
+import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 import { LinkPicker } from './link-picker';
 
 interface GroupMeta {
@@ -60,15 +63,91 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     groupKey: UX_KEYS.groupBuyOrderReconcilerI201PaidGroup,
     titleKey: UX_KEYS.groupBuyOrderReconcilerI201PaidTitle,
   },
+  amount_check: {
+    label: '금액 확인 필요',
+    unit: '명',
+    Icon: Search,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckTitle,
+  },
 };
+
+function acceptSuggestionOf(depositId: string, ordererName: string): void {
+  const { state, event } = acceptSuggestion(getLedgerState(), depositId, ordererName);
+  updateLedgerState(() => state);
+  track(event);
+}
+
+// 주인 없는 입금 행 안의 유사 이름 제안 상자. 「이 주문자에게 잇기」 를 누르기 전에는 상태가 바뀌지 않는다(UXDR-0002).
+function SuggestList(props: {
+  depositId: string;
+  suggestions: readonly NameSuggestion[];
+  orderers: OrdererResult[];
+}): JSX.Element {
+  const { depositId, suggestions, orderers } = props;
+  return (
+    <div
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201SuggestList}
+      className="mt-2 flex flex-col gap-2 rounded-lg bg-muted p-3"
+    >
+      <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201SuggestTitle} className="text-sm">
+        이름이 비슷한 주문자예요. 맞으면 눌러서 이어 주세요.
+      </p>
+      <ul className="flex flex-col gap-2">
+        {suggestions.map((suggestion, index) => {
+          const status = orderers.find((orderer) => orderer.name === suggestion.name)?.status;
+          const labelId = `suggest-${depositId}-${index}`;
+          return (
+            <li key={suggestion.name} className="flex flex-wrap items-center justify-between gap-3">
+              <span id={labelId} className="text-sm">
+                <span className="font-bold">{suggestion.name}</span>{' '}
+                <span className="tabular-nums">
+                  {`${status === 'mismatch' ? '불일치' : '미입금'} ${formatWon(suggestion.remaining)}`}
+                  {suggestion.sameAmount && ', 금액 같음'}
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                aria-describedby={labelId}
+                data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201SuggestAccept}
+                onClick={() => acceptSuggestionOf(depositId, suggestion.name)}
+              >
+                이 주문자에게 잇기
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 // 가격 안내에 다녀와 화면이 다시 붙어도 이미 처리한 스크롤 요청은 되풀이하지 않는다.
 let handledScrollRequest = 0;
 
-// 주인 없는 입금 한 행. 고르기는 이 행 안이 아니라 바로 아래 형제 항목으로 펼친다.
-function DepositRow(props: { deposit: Deposit; open: boolean }): JSX.Element {
-  const { deposit, open } = props;
+// 주인 없는 입금 한 행. 제안 상자는 이 행 안에, 고르기는 바로 아래 형제 항목으로 펼친다.
+function DepositRow(props: {
+  deposit: Deposit;
+  open: boolean;
+  suggestions: readonly NameSuggestion[] | undefined;
+  orderers: OrdererResult[];
+}): JSX.Element {
+  const { deposit, open, suggestions, orderers } = props;
   const time = formatDepositTime(deposit.at);
+  const linkButton = (
+    <Button
+      type="button"
+      variant="outline"
+      aria-expanded={open}
+      aria-controls={open ? `link-picker-${deposit.id}` : undefined}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkButton}
+      onClick={() => updateLedgerState((s) => togglePicker(s, deposit.id))}
+    >
+      주문자에게 잇기
+    </Button>
+  );
+  // 제안이 없으면 1차처럼 입금 시각 옆에 잇기 버튼을 두고, 있으면 시각 아래 제안 상자 다음 행 끝에 둔다.
   return (
     <li className="flex flex-col gap-1 py-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -77,17 +156,14 @@ function DepositRow(props: { deposit: Deposit; open: boolean }): JSX.Element {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-sm text-muted-foreground tabular-nums">{time}</span>
-        <Button
-          type="button"
-          variant="outline"
-          aria-expanded={open}
-          aria-controls={open ? `link-picker-${deposit.id}` : undefined}
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkButton}
-          onClick={() => updateLedgerState((s) => togglePicker(s, deposit.id))}
-        >
-          주문자에게 잇기
-        </Button>
+        {!suggestions && linkButton}
       </div>
+      {suggestions && (
+        <>
+          <SuggestList depositId={deposit.id} suggestions={suggestions} orderers={orderers} />
+          <div className="flex justify-end pt-2">{linkButton}</div>
+        </>
+      )}
     </li>
   );
 }
@@ -143,8 +219,14 @@ function OrdererRow(props: { orderer: OrdererResult }): JSX.Element {
   );
 }
 
-function GroupBlock(props: { group: ResultGroup; pickerFor: string | null; candidates: LinkCandidate[] }): JSX.Element {
-  const { group, pickerFor, candidates } = props;
+function GroupBlock(props: {
+  group: ResultGroup;
+  pickerFor: string | null;
+  candidates: LinkCandidate[];
+  suggestions: Readonly<Record<string, readonly NameSuggestion[]>>;
+  orderers: OrdererResult[];
+}): JSX.Element {
+  const { group, pickerFor, candidates, suggestions, orderers } = props;
   const meta = GROUPS[group.status];
   const { Icon } = meta;
   const count = group.status === 'unmatched' ? group.deposits.length : group.orderers.length;
@@ -159,11 +241,21 @@ function GroupBlock(props: { group: ResultGroup; pickerFor: string | null; candi
         </h3>
         <span className="text-sm text-muted-foreground">{`${count}${meta.unit}`}</span>
       </div>
+      {group.status === 'amount_check' && (
+        <p className="text-sm text-muted-foreground">
+          주문 합계가 0원이라 입금 대조와 안내 문구에서 뺐어요. 상품표의 단가를 확인해 주세요.
+        </p>
+      )}
       <ul className="flex flex-col divide-y">
         {group.status === 'unmatched'
           ? group.deposits.map((deposit) => (
               <Fragment key={deposit.id}>
-                <DepositRow deposit={deposit} open={pickerFor === deposit.id} />
+                <DepositRow
+                  deposit={deposit}
+                  open={pickerFor === deposit.id}
+                  suggestions={suggestions[deposit.id]}
+                  orderers={orderers}
+                />
                 {pickerFor === deposit.id && (
                   <li className="pb-3">
                     <LinkPicker depositId={deposit.id} candidates={candidates} />
@@ -191,6 +283,7 @@ export function ReconcileSection(): JSX.Element | null {
   }, [state.reconcileScrollRequest]);
 
   if (result === null) return null;
+  const suggestions = suggestOrderers(result);
 
   return (
     <section
@@ -217,6 +310,8 @@ export function ReconcileSection(): JSX.Element | null {
           group={group}
           pickerFor={state.pickerFor}
           candidates={linkCandidates(result)}
+          suggestions={suggestions}
+          orderers={result.orderers}
         />
       ))}
     </section>

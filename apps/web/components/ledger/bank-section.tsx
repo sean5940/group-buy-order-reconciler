@@ -93,9 +93,9 @@ function BankErrorText(props: { children: ReactNode }): JSX.Element {
 }
 
 function startReconcile(): void {
-  const { state, event } = runReconcile(getLedgerState());
+  const { state, events } = runReconcile(getLedgerState());
   updateLedgerState(() => state);
-  if (event) track(event);
+  events.forEach(track);
 }
 
 function chooseColumn(column: 'nameCol' | 'amountCol', index: number): void {
