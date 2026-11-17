@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import type { JSX } from 'react';
 
+import { FaqSection } from '@/components/faq-section';
 import { LedgerTool } from '@/components/ledger-tool';
+import { FAQ_ITEMS, faqJsonLd } from '@/lib/seo/faq';
 import { siteUrl } from '@/lib/site-url';
 
 // 루트 page 에는 layout 의 title.template('%s | 공구장부')이 붙지 않는다. 그래서 첫 화면 title 에
@@ -45,7 +47,12 @@ export default function ToolPage(): JSX.Element {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, '\\u003c') }}
       />
-      <LedgerTool />
+      {/* 화면에 보이는 질문·답과 같은 배열로 낸다. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_ITEMS)).replace(/</g, '\\u003c') }}
+      />
+      <LedgerTool faq={<FaqSection items={FAQ_ITEMS} />} />
     </>
   );
 }
