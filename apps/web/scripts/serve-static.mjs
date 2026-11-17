@@ -67,7 +67,10 @@ function resolveFile(urlPath) {
 function send(res, status, file) {
   const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
   res.writeHead(status, { 'Content-Type': type });
-  fs.createReadStream(file).pipe(res);
+  const stream = fs.createReadStream(file);
+  // 읽다가 실패해도 서버가 죽지 않게 이 응답만 끊는다.
+  stream.on('error', () => res.destroy());
+  stream.pipe(res);
 }
 
 const server = http.createServer((req, res) => {

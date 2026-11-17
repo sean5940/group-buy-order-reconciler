@@ -256,14 +256,17 @@ export function canReconcile(bank: BankState): boolean {
   return bank.read !== null && bank.nameCol !== null && bank.amountCol !== null && bank.nameCol !== bank.amountCol;
 }
 
+function firstReconcileEvent(kind: BankInputKind, result: ReconcileResult): AnalyticsEvent {
+  const unpaidCount = result.orderers.filter((orderer) => orderer.status === 'unpaid').length;
+  return reconcileCompleteEvent(kind, result.unmatched.length, unpaidCount);
+}
+
 /** 대조 결과를 만든다. reconcile_complete 는 같은 주문표에서 처음 한 번만 만든다. */
 export function runReconcile(state: LedgerState): { state: LedgerState; event: AnalyticsEvent | null } {
   const { read, nameCol, amountCol, timeCol } = state.bank;
   if (state.sheet === null || read === null || nameCol === null || amountCol === null) return { state, event: null };
   const deposits = toDeposits(read.table, nameCol, amountCol, timeCol);
-  const result = reconcile(state.sheet, deposits, state.links);
-  const unpaidCount = result.orderers.filter((orderer) => orderer.status === 'unpaid').length;
-  const event = state.reconcileReported ? null : reconcileCompleteEvent(read.kind, result.unmatched.length, unpaidCount);
+  const event = state.reconcileReported ? null : firstReconcileEvent(read.kind, reconcile(state.sheet, deposits, state.links));
   return {
     state: {
       ...state,
