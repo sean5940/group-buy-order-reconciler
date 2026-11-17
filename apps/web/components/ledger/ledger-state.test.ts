@@ -129,6 +129,13 @@ describe('다시 넣기와 떠나기 확인', () => {
     expect(pressWordmark(resultState())).toEqual(initialLedgerState);
   });
 
+  it('대조한 뒤 워드마크로 비워도 스크롤 요청 번호는 이어 세어 다음 대조에서 다시 스크롤한다', () => {
+    const cleared = pressWordmark(reconciledState());
+    expect(cleared).toEqual({ ...initialLedgerState, reconcileScrollRequest: 1 });
+    const again = runReconcile(readBank({ ...resultState(), reconcileScrollRequest: 1 }, BANK_CSV, 'csv_file').state);
+    expect(again.state.reconcileScrollRequest).toBe(2);
+  });
+
   it('주문표가 있을 때만 떠나기 확인을 건다', () => {
     expect(shouldConfirmLeave(resultState())).toBe(true);
     expect(shouldConfirmLeave(pressReset(resultState()))).toBe(false);

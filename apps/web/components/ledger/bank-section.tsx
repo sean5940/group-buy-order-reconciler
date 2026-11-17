@@ -35,7 +35,8 @@ async function readBankFile(file: File): Promise<void> {
   const timer = window.setTimeout(() => {
     updateLedgerState((s) => ({ ...s, bank: { ...s.bank, loading: true } }));
   }, LOADING_DELAY_MS);
-  const text = decodeBankFile(await file.arrayBuffer());
+  // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 글로 넘겨 「표를 찾지 못했어요」 오류로 끝낸다.
+  const text = decodeBankFile(await file.arrayBuffer().catch(() => new ArrayBuffer(0)));
   window.clearTimeout(timer);
   applyRead(text, 'csv_file');
 }

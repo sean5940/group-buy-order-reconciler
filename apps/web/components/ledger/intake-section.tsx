@@ -52,7 +52,8 @@ async function startProcessing(): Promise<void> {
       updateLedgerState((s) => ({ ...s, loading: true }));
     }
   }, LOADING_DELAY_MS);
-  const chatText = state.chatFile ? await state.chatFile.text() : state.chatPaste;
+  // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 글로 넘겨 형식 오류로 끝낸다.
+  const chatText = state.chatFile ? await state.chatFile.text().catch(() => '') : state.chatPaste;
   const outcome = processChat(chatText, state.productText);
   window.clearTimeout(timer);
   updateLedgerState((s) => ({

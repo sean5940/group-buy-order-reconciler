@@ -201,7 +201,10 @@ export function pressReset(state: LedgerState): LedgerState {
 
 /** 워드마크: 「파일 다시 넣기」 와 같은 확인을 거친 뒤 넣은 내용까지 모두 비운다. */
 export function pressWordmark(state: LedgerState): LedgerState {
-  return confirmed(state) ? initialLedgerState : { ...state, resetArmed: true };
+  // 스크롤 요청 번호는 이어 센다. 0 으로 되돌리면 화면이 이미 처리한 번호와 겹쳐 다음 대조에서 스크롤하지 않는다.
+  return confirmed(state)
+    ? { ...initialLedgerState, reconcileScrollRequest: state.reconcileScrollRequest }
+    : { ...state, resetArmed: true };
 }
 
 /** 주문표가 메모리에 있을 때만 탭을 닫거나 새로고침할 때 브라우저 떠나기 확인을 띄운다. */
