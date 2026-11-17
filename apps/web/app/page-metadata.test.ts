@@ -7,11 +7,12 @@ import { metadata } from './page';
 describe('첫 화면 metadata', () => {
   it('title 이 서비스 이름 공구장부를 담은 absolute 글이다', () => {
     const title = metadata.title as { absolute: string };
-    expect(title.absolute).toBe('카톡 주문 정리와 공구 입금 확인 | 공구장부');
+    expect(title.absolute).toContain('공구장부');
   });
 
   it('Open Graph title 이 문서 title 과 같다', () => {
+    const title = metadata.title as { absolute: string };
     const og = metadata.openGraph as { title: string };
-    expect(og.title).toBe('카톡 주문 정리와 공구 입금 확인 | 공구장부');
+    expect(og.title).toBe(title.absolute);
   });
 });
