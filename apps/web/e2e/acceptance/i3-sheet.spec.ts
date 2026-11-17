@@ -91,8 +91,9 @@ test('TC-group-buy-order-reconciler-i3-001 xlsx 에 사람별 시트와 상품�
 
   for (const [index, sheet] of SHEETS.entries()) {
     const grid = xlsx.grids[sheet.name] ?? [];
+    // 앞의 ' 는 CSV 칸에서만 뗀다. xlsx 칸은 값 글자 그대로 견준다(TC-001 원문).
     const xlsxRows = withoutColumn(
-      grid.map((row) => row.map((cell) => unguard(cell.text))),
+      grid.map((row) => row.map((cell) => cell.text)),
       '단가',
     );
     const csvRows = withoutColumn(

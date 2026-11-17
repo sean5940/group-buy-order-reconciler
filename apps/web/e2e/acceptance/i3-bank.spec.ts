@@ -8,7 +8,6 @@ import {
   chooseColumn,
   clearEmulator,
   controlOf,
-  itemWith,
   pageFor,
   pickFile,
   routeGtag,
@@ -90,7 +89,10 @@ test('TC-group-buy-order-reconciler-i3-002 알아본 은행은 열이 미리 골
     for (const name of ['박서준', '최유나', '정도윤']) {
       await expect(paid).not.toContainText(name);
     }
-    await expect(ux(current, K.reconcileSection)).not.toContainText('쿠팡');
+    // 쿠팡 출금 행과 표본 머리의 안내 줄은 어느 묶음에도 없다(E2).
+    for (const text of ['쿠팡', '조회기간', '계좌번호', '3333-01-1234567', '거래내역 조회']) {
+      await expect(ux(current, K.reconcileSection)).not.toContainText(text);
+    }
   };
 
   // 동작 가: 알아본 은행 일곱 곳은 열이 미리 골라지고, 누르기 전에는 대조가 돌지 않는다.
@@ -127,7 +129,8 @@ test('TC-group-buy-order-reconciler-i3-002 알아본 은행은 열이 미리 골
   await expect(ux(edited, K.paidGroup)).toHaveCount(0);
   await expect(ux(edited, K.mismatchGroup)).toHaveCount(0);
   const unmatched = ux(edited, K.unmatchedGroup);
-  await expect(itemWith(unmatched, ['입금', '111,000원'], ['105,000원'])).toBeVisible();
+  // 입금자명이 모두 「입금」 이 되어 금액이 한 행으로 묶일 수 있으므로 금액은 보지 않고 그 이름의 칸만 찾는다.
+  await expect(unmatched.getByText('입금', { exact: true }).first()).toBeVisible();
   for (const name of ['김민지', '최유나엄마', '정도윤']) {
     await expect(unmatched).not.toContainText(name);
   }

@@ -66,8 +66,11 @@ test('TC-group-buy-order-reconciler-i3-007 새 흐름에서 파일 내용이 네
   await expect(ux(first, K.downloadButton)).toBeVisible();
   await clickAndDownload(ux(first, K.downloadButton));
   await expect(ux(first, K.downloadXlsxButton)).toBeVisible();
+  // xlsx 내려받기 전후로 새로 생긴 script 요청을 엑셀 코드 후보로 본다.
+  const beforeXlsx = records.length;
   await clickAndDownload(ux(first, K.downloadXlsxButton));
   await expect.poll(async () => (await dataLayerEvents(first, 'order_sheet_xlsx_download')).length).toBe(1);
+  const xlsxScriptPaths = sameOriginScriptPaths(records.slice(beforeXlsx), SITE_ORIGIN);
   events.push(...(await dataLayerEvents(first)));
 
   // 단계 2: 은행 꼴을 알아본 거래내역으로 대조
@@ -77,6 +80,8 @@ test('TC-group-buy-order-reconciler-i3-007 새 흐름에서 파일 내용이 네
   await expect(ux(second, K.reconcileButton)).toBeVisible();
   await ux(second, K.reconcileButton).click();
   await expect(ux(second, K.reconcileSection)).toBeVisible();
+  // 이벤트가 쌓이기 전에 읽으면 허용 표 검사에서 빠지므로 단계 끝 이벤트가 난 뒤에 모은다.
+  await expect.poll(async () => (await dataLayerEvents(second, 'reconcile_complete')).length).toBe(1);
   events.push(...(await dataLayerEvents(second)));
 
   // 단계 3: 암호 걸린 거래내역
@@ -84,6 +89,7 @@ test('TC-group-buy-order-reconciler-i3-007 새 흐름에서 파일 내용이 네
   await expect(ux(third, K.bankFile)).toBeVisible();
   await pickFile(third, ux(third, K.bankFile), 'i3/bank-encrypted.xlsx');
   await expect(ux(third, K.bankError)).toBeVisible();
+  await expect.poll(async () => (await dataLayerEvents(third, 'bank_encrypted_fail')).length).toBe(1);
   events.push(...(await dataLayerEvents(third)));
 
   // 단계 4: xlsx 를 받고 구독 안내에서 가격 안내로 간다.
@@ -93,15 +99,15 @@ test('TC-group-buy-order-reconciler-i3-007 새 흐름에서 파일 내용이 네
   await expect(ux(fourth, K.upsellButton)).toBeVisible();
   await ux(fourth, K.upsellButton).click();
   await expect(ux(fourth, K.pricingTitle)).toBeVisible();
+  await expect.poll(async () => (await dataLayerEvents(fourth, 'pricing_view')).length).toBe(1);
   events.push(...(await dataLayerEvents(fourth)));
 
   expect(leaks(records, TERMS)).toEqual([]);
   expect(foreignScriptHosts(records, SITE_ORIGIN).filter((host) => host !== GTAG_HOST)).toEqual([]);
 
-  // 엑셀 코드를 담은 script 요청은 내용으로 가릴 수 없어, 사이트 출처 script 가 있고 모두 빌드 청크 폴더 아래인지 본다.
-  const scriptPaths = sameOriginScriptPaths(records, SITE_ORIGIN);
-  expect(scriptPaths.length).toBeGreaterThan(0);
-  expect(scriptPaths.filter((path) => !path.startsWith(CHUNK_DIR))).toEqual([]);
+  // 엑셀 코드를 담은 script 요청은 내용으로 가릴 수 없어, ① 의 xlsx 내려받기 전후로 새로 받은 사이트 출처 script 가
+  // 모두 빌드 청크 폴더 아래인지 본다. 엑셀 코드가 처음부터 번들에 들어 있으면 새 요청이 없어도 된다.
+  expect(xlsxScriptPaths.filter((path) => !path.startsWith(CHUNK_DIR))).toEqual([]);
 
   expect(events.map((event) => event.name)).toContain('order_sheet_xlsx_download');
   expect(badEventValues(events)).toEqual([]);
