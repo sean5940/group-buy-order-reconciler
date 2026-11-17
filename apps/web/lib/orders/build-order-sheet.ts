@@ -90,13 +90,23 @@ export function unitTokens(fragment: string): string[] {
   return [...fragment.matchAll(UNIT_NUMBER)].map((match) => normalizeUnits(match[0]));
 }
 
+// 맞춘 글 안에 단위 숫자가 따로 떨어진 값으로 들었는가. `15kg` 안의 `5kg`, `2.5kg` 안의 `5kg` 는 같은 값이 아니다.
+function containsToken(text: string, token: string): boolean {
+  for (let at = text.indexOf(token); at >= 0; at = text.indexOf(token, at + 1)) {
+    const before = text[at - 1] ?? '';
+    const after = text[at + token.length] ?? '';
+    if (!/[0-9.]/.test(before) && !/[a-z]/.test(after)) return true;
+  }
+  return false;
+}
+
 // 조각에서 찾은 상품에 대해 단위 숫자가 상품표와 다른가. 상품명에 든 단위 숫자(`사과 5kg`)는 상품명의 일부라 뺀다.
 function hasOptionMismatch(rawPiece: string, row: ProductRow, catalog: CatalogRow[]): boolean {
   const name = compact(row.name);
   const options = catalog.filter((entry) => entry.name === name).map((entry) => normalizeUnits(entry.option));
   return unitTokens(rawPiece)
-    .filter((token) => !normalizeUnits(name).includes(token))
-    .some((token) => !options.some((option) => option.includes(token)));
+    .filter((token) => !containsToken(normalizeUnits(name), token))
+    .some((token) => !options.some((option) => containsToken(option, token)));
 }
 
 function findRow(piece: string, catalog: CatalogRow[]): ProductRow | 'ambiguous' | null {
@@ -117,8 +127,11 @@ function findRow(piece: string, catalog: CatalogRow[]): ProductRow | 'ambiguous'
   return optionOnly.length === 1 ? optionOnly[0].row : null;
 }
 
-function readQuantity(piece: string, row: ProductRow): number | null {
-  const rest = piece.replace(compact(row.name), '').replace(compact(row.option), '').replace(UNIT_NUMBER, '');
+// 단위 숫자는 공백을 빼기 전 원문에서 지운다. 공백을 빼면 `2키로세개` 처럼 단위 뒤에 글자가 붙어 단위로 보지 않는다.
+function readQuantity(rawPiece: string, row: ProductRow): number | null {
+  const rest = compact(rawPiece.replace(UNIT_NUMBER, ' '))
+    .replace(compact(row.name), '')
+    .replace(compact(row.option), '');
   const digits = /\d+/.exec(rest);
   if (digits) return Number(digits[0]) || null;
   const hangul = HANGUL_QUANTITY.exec(rest);
@@ -134,7 +147,7 @@ function readPiece(rawPiece: string, catalog: CatalogRow[]): PieceResult {
     return QUANTITY_WITH_UNIT.test(piece) ? { kind: 'check', reason: 'unknown_product' } : { kind: 'ignore' };
   }
   if (hasOptionMismatch(rawPiece, found, catalog)) return { kind: 'check', reason: 'option_mismatch' };
-  const quantity = readQuantity(piece, found);
+  const quantity = readQuantity(rawPiece, found);
   return quantity === null ? { kind: 'check', reason: 'no_quantity' } : { kind: 'order', row: found, quantity };
 }
 

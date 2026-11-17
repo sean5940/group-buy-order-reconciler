@@ -14,6 +14,10 @@ describe('화면 문구 형식', () => {
     expect(formatChatTime('2026-03-05T09:07')).toBe('3월 5일 09:07');
   });
 
+  it('날짜 줄 없이 읽은 PC 메시지는 날짜 없이 시각만 보인다', () => {
+    expect(formatChatTime('0000-00-00T21:14')).toBe('21:14');
+  });
+
   it('거래내역 시각은 입금 문구로 바꾸고 읽지 못하면 null 이다', () => {
     expect(formatDepositTime('2026-11-14 21:52')).toBe('11월 14일 21:52 입금');
     expect(formatDepositTime('2026.11.14 9:05:30')).toBe('11월 14일 09:05 입금');

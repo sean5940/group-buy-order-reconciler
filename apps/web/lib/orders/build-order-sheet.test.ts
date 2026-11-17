@@ -283,6 +283,25 @@ describe('buildOrderSheet 옵션 불일치', () => {
     expect(sheet.needsCheck.map((item) => item.reason)).toEqual(['option_mismatch']);
   });
 
+  it('옵션 글에 단위 숫자가 일부로만 들어 있으면 같은 옵션으로 보지 않는다', () => {
+    const products = [{ name: '한라봉', option: '15kg', unitPrice: 40000 }];
+    for (const text of ['한라봉 5kg 1개요', '한라봉 1kg 1개요']) {
+      const sheet = buildOrderSheet(chatOf(['가', text]), products);
+      expect(sheet.orderers).toEqual([]);
+      expect(sheet.needsCheck.map((item) => item.reason)).toEqual(['option_mismatch']);
+    }
+    const decimal = buildOrderSheet(chatOf(['가', '한라봉 5kg 1개요']), [{ name: '한라봉', option: '2.5kg', unitPrice: 20000 }]);
+    expect(decimal.needsCheck.map((item) => item.reason)).toEqual(['option_mismatch']);
+  });
+
+  it('단위를 다른 표기로 적고 바로 뒤에 한글 수량을 붙여도 단위 숫자를 수량으로 읽지 않는다', () => {
+    for (const text of ['한라봉 2키로 세 개요', '한라봉 2KG 세 개요']) {
+      const sheet = buildOrderSheet(chatOf(['가', text]), PRODUCTS);
+      expect(sheet.orderers[0].lines).toEqual([{ product: '한라봉', option: '2kg', quantity: 3, amount: 75000 }]);
+      expect(sheet.needsCheck).toEqual([]);
+    }
+  });
+
   it('한 메시지에서 조각 하나만 옵션이 다르면 나머지 조각은 주문 행이 된다', () => {
     const sheet = buildOrderSheet(chatOf(['가', '한라봉 2kg 1개, 한라봉 3kg 1개']), PRODUCTS);
     expect(sheet.orderers[0].lines).toEqual([{ product: '한라봉', option: '2kg', quantity: 1, amount: 25000 }]);

@@ -262,6 +262,14 @@ describe('다시 넣기와 떠나기 확인', () => {
     expect(again.state.reconcileScrollRequest).toBe(2);
   });
 
+  it('형식 오류 뒤 워드마크로 비워도 포커스 요청 번호는 이어 세어 다음 형식 오류에서 다시 포커스를 옮긴다', () => {
+    const failed = applyOutcome(initialLedgerState, processChat(fixture('not-kakao.txt'), PRODUCTS), 'not-kakao.txt');
+    const cleared = pressWordmark(failed);
+    expect(cleared.chatFocusRequest).toBe(failed.chatFocusRequest);
+    const again = applyOutcome(cleared, processChat(fixture('not-kakao.txt'), PRODUCTS), 'not-kakao.txt');
+    expect(again.chatFocusRequest).toBe(failed.chatFocusRequest + 1);
+  });
+
   it('주문표가 있을 때만 떠나기 확인을 건다', () => {
     expect(shouldConfirmLeave(resultState())).toBe(true);
     expect(shouldConfirmLeave(pressReset(resultState()))).toBe(false);
