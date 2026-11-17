@@ -57,7 +57,8 @@ export function OrderSection(props: { sheet: OrderSheet }): JSX.Element {
     const timer = setTimeout(() => setXlsxBusy(true), XLSX_BUSY_DELAY_MS);
     try {
       await downloadXlsx(sheet);
-      updateLedgerState(markXlsxDownloaded);
+      // 만드는 사이 새 주문표가 생겼으면 그 회차에는 안내 줄을 켜지 않는다.
+      updateLedgerState((state) => (state.sheet === sheet ? markXlsxDownloaded(state) : state));
       xlsxDownloadEvents(sheet).forEach(track);
     } catch {
       // 파일을 만들지 못하면 안내 문구 없이 단추를 원래 글자로 돌린다. 구독 안내 줄과 이벤트도 내지 않는다.
