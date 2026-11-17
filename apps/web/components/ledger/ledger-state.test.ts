@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { parseBankTable } from '@/lib/bank/parse-bank';
+
 import {
   applyOutcome,
   canProcess,
@@ -22,7 +24,9 @@ import {
   processChat,
   processForm,
   readBank,
+  readWorkbook,
   reconcileResultOf,
+  rejectBankFile,
   resultGroups,
   runReconcile,
   shouldConfirmLeave,
@@ -258,7 +262,7 @@ describe('다시 넣기와 떠나기 확인', () => {
   it('대조한 뒤 워드마크로 비워도 스크롤 요청 번호는 이어 세어 다음 대조에서 다시 스크롤한다', () => {
     const cleared = pressWordmark(reconciledState());
     expect(cleared).toEqual({ ...initialLedgerState, reconcileScrollRequest: 1 });
-    const again = runReconcile(readBank({ ...resultState(), reconcileScrollRequest: 1 }, BANK_CSV, 'csv_file').state);
+    const again = runReconcile(readBank({ ...resultState(), reconcileScrollRequest: 1 }, BANK_CSV, 'csv').state);
     expect(again.state.reconcileScrollRequest).toBe(2);
   });
 
@@ -280,12 +284,12 @@ const BANK_CSV = fixture('bank.csv');
 
 // 표본 거래내역으로 대조까지 마친 화면.
 function reconciledState(): LedgerState {
-  return runReconcile(readBank(resultState(), BANK_CSV, 'csv_file').state).state;
+  return runReconcile(readBank(resultState(), BANK_CSV, 'csv').state).state;
 }
 
 describe('거래내역 넣기와 대조', () => {
   it('거래내역을 읽으면 7행 표가 생기고 보낸분·입금액 열을 미리 고른다', () => {
-    const { state, event } = readBank(resultState(), BANK_CSV, 'csv_file');
+    const { state, event } = readBank(resultState(), BANK_CSV, 'csv');
     expect(event).toBeNull();
     expect(state.bank.read?.table.rows).toHaveLength(7);
     expect(state.bank.read?.table.columns[state.bank.nameCol ?? -1]).toBe('보낸분');
@@ -293,27 +297,27 @@ describe('거래내역 넣기와 대조', () => {
   });
 
   it('표를 찾지 못하면 오류를 켜고 넣은 방법이 담긴 bank_parse_failed 를 만든다', () => {
-    const { state, event } = readBank(resultState(), '오늘 저녁 입금 확인 부탁', 'pasted_table');
-    expect(state.bank.error).toBe(true);
+    const { state, event } = readBank(resultState(), '오늘 저녁 입금 확인 부탁', 'paste');
+    expect(state.bank.error).toEqual({ kind: 'no_table', from: 'paste' });
     expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'paste' } });
   });
 
   it('이미 읽은 붙여 넣은 글은 칸을 벗어나도 다시 읽지 않는다', () => {
     const typed = pasteBank(resultState(), '오늘 저녁 입금 확인 부탁');
     expect(shouldReadPaste(typed.bank)).toBe(true);
-    const read = readBank(typed, typed.bank.pasteText, 'pasted_table').state;
+    const read = readBank(typed, typed.bank.pasteText, 'paste').state;
     expect(shouldReadPaste(read.bank)).toBe(false);
   });
 
   it('입금자명 열과 입금액 열을 서로 다르게 둘 다 골라야 대조가 눌린다', () => {
-    const { bank } = readBank(resultState(), BANK_CSV, 'csv_file').state;
+    const { bank } = readBank(resultState(), BANK_CSV, 'csv').state;
     expect(canReconcile(bank)).toBe(true);
     expect(canReconcile({ ...bank, amountCol: null })).toBe(false);
     expect(canReconcile({ ...bank, amountCol: bank.nameCol })).toBe(false);
   });
 
   it('입금 맞춰 보기를 두 번 눌러도 reconcile_complete 는 처음 한 번만 만든다', () => {
-    const first = runReconcile(readBank(resultState(), BANK_CSV, 'csv_file').state);
+    const first = runReconcile(readBank(resultState(), BANK_CSV, 'csv').state);
     expect(first.event).toEqual({
       name: 'reconcile_complete',
       params: { bank_format: 'csv', unmatched_bucket: '1-3', unpaid_bucket: '1-3' },
@@ -337,6 +341,45 @@ describe('거래내역 넣기와 대조', () => {
     expect(statuses(reconciledState())).toEqual(['unmatched', 'mismatch', 'unpaid', 'paid']);
     // 최유나엄마(d5) 입금을 최유나에게 이으면 미입금이 0건이 된다.
     expect(statuses({ ...reconciledState(), links: { d5: '최유나' } })).toEqual(['unmatched', 'mismatch', 'paid']);
+  });
+});
+
+describe('엑셀 거래내역과 파일 오류', () => {
+  it.each([
+    ['열 제목 줄이 없으면', '열 제목', 'no_header', 'no_header'],
+    ['암호가 걸렸으면', '암호', 'encrypted', 'encrypted'],
+    ['깨져서 읽지 못하면', '표 없음', 'unreadable', 'no_table'],
+  ] as const)('엑셀 파일이 %s 「%s」 오류를 켜고 bank_parse_failed(xlsx) 를 만든다', (_when, _label, reason, kind) => {
+    const { state, event } = readWorkbook(resultState(), { ok: false, reason }, 'xlsx', 'bank.xlsx');
+    expect(state.bank.error).toEqual({ kind, from: 'file' });
+    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'xlsx' } });
+  });
+
+  it('파일에서 오류가 나면 거래내역 파일 고르기로 포커스를 옮기고 붙여 넣은 글에서 나면 옮기지 않는다', () => {
+    const before = resultState().bankFocusRequest;
+    const fileFailed = readWorkbook(resultState(), { ok: false, reason: 'no_header' }, 'xlsx', 'bank.xlsx').state;
+    expect(fileFailed.bankFocusRequest).toBe(before + 1);
+    const pasteFailed = readBank(resultState(), '오늘 저녁 입금 확인 부탁', 'paste').state;
+    expect(pasteFailed.bankFocusRequest).toBe(before);
+  });
+
+  it('csv·xls·xlsx 가 아닌 파일을 넣으면 확장자 오류를 켜고 bank_parse_failed(unknown) 를 만든다', () => {
+    const { state, event } = rejectBankFile(resultState(), 'not-kakao.txt');
+    expect(state.bank.error).toEqual({ kind: 'extension', from: 'file' });
+    expect(state.bank.fileName).toBe('not-kakao.txt');
+    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'unknown' } });
+  });
+
+  it('엑셀을 읽으면 파일 이름과 함께 보낸분·입금액 열을 미리 고르고 붙여 넣은 글은 비운다', () => {
+    const parsed = parseBankTable(BANK_CSV, 'csv_file');
+    if (!parsed.ok) throw new Error('표본 거래내역을 읽지 못했다');
+    const typed = pasteBank(resultState(), '오늘 저녁 입금 확인 부탁');
+    const { state, event } = readWorkbook(typed, { ok: true, table: parsed.table }, 'xls', 'bank-header.xls');
+    expect(event).toBeNull();
+    expect(state.bank).toMatchObject({ fileName: 'bank-header.xls', pasteText: '', error: null });
+    expect(state.bank.read?.format).toBe('xls');
+    expect(state.bank.read?.table.columns[state.bank.nameCol ?? -1]).toBe('보낸분');
+    expect(state.bank.read?.table.columns[state.bank.amountCol ?? -1]).toBe('입금액');
   });
 });
 

@@ -7,14 +7,10 @@ import {
   type AnalyticsEvent,
   type InputSource,
 } from '@/lib/analytics/events';
-import {
-  guessColumns,
-  parseBankTable,
-  toDeposits,
-  type BankInputKind,
-  type BankTable,
-  type Deposit,
-} from '@/lib/bank/parse-bank';
+import type { BankFormat } from '@/lib/bank/bank-format';
+import { guessColumns, parseBankTable, toDeposits, type BankTable, type Deposit } from '@/lib/bank/parse-bank';
+// 엑셀 읽기 모듈은 import() 로만 불러 별도 청크로 둔다. 여기서는 타입만 쓴다.
+import type { WorkbookFailReason, WorkbookResult } from '@/lib/bank/read-workbook';
 import { CHAT_FORMAT_LABEL, parseKakaoChat, type ChatFormat } from '@/lib/chat/parse-kakao';
 import { guessNameColumn, guessOrderColumns, parseFormCsv, type FormTable } from '@/lib/form/parse-form';
 import {
@@ -64,27 +60,39 @@ export const initialFormState: FormState = {
 /** 주문표를 만든 입력. 요약 줄의 대화 형식 이름이나 「폼 응답」 문구를 이 값으로 정한다. */
 export type SheetOrigin = { kind: 'chat'; format: Exclude<ChatFormat, 'unknown'> } | { kind: 'form' };
 
+/** 읽은 거래내역의 형식. 확장자를 모르는 파일은 읽지 않으므로 unknown 이 없다. */
+export type ReadBankFormat = Exclude<BankFormat, 'unknown'>;
+
+/** 거래내역 오류 문구 넷 가운데 하나와, 그 오류가 파일에서 났는지 붙여 넣은 글에서 났는지. */
+export interface BankError {
+  kind: 'no_table' | 'no_header' | 'encrypted' | 'extension';
+  from: 'file' | 'paste';
+}
+
 export interface BankState {
   pasteText: string;
   /** 마지막으로 읽은 붙여 넣은 글. 같은 글은 다시 읽지 않는다. */
   lastReadPaste: string | null;
-  /** 읽은 거래내역 표와 넣은 방법 */
-  read: { kind: BankInputKind; table: BankTable } | null;
+  /** 마지막으로 넣은 파일 이름. 붙여 넣었으면 빈 글이다. */
+  fileName: string;
+  /** 읽은 거래내역 표와 그 형식 */
+  read: { format: ReadBankFormat; table: BankTable } | null;
   nameCol: number | null;
   amountCol: number | null;
   timeCol: number | null;
-  error: boolean;
+  error: BankError | null;
   loading: boolean;
 }
 
 export const initialBankState: BankState = {
   pasteText: '',
   lastReadPaste: null,
+  fileName: '',
   read: null,
   nameCol: null,
   amountCol: null,
   timeCol: null,
-  error: false,
+  error: null,
   loading: false,
 };
 
@@ -111,8 +119,10 @@ export interface LedgerState {
   /** 「파일 다시 넣기」 확인 문구를 보이는 중이다. */
   resetArmed: boolean;
   bank: BankState;
+  /** 값이 오를 때마다 화면이 「거래내역 파일 고르기」 로 포커스를 옮긴다. */
+  bankFocusRequest: number;
   /** 「입금 맞춰 보기」 로 만든 입금 목록. 결과는 이 목록과 links 로 그때그때 다시 판정한다. */
-  reconciled: { kind: BankInputKind; deposits: Deposit[] } | null;
+  reconciled: { format: ReadBankFormat; deposits: Deposit[] } | null;
   /** 이 주문표로 reconcile_complete 를 이미 만들었다. */
   reconcileReported: boolean;
   /** 값이 오를 때마다 화면이 대조 결과로 스크롤한다. */
@@ -151,6 +161,7 @@ export const initialLedgerState: LedgerState = {
   stage: 'intake',
   ...NO_RECONCILE,
   reconcileScrollRequest: 0,
+  bankFocusRequest: 0,
 };
 
 /**
@@ -336,6 +347,7 @@ export function pressWordmark(state: LedgerState): LedgerState {
         ...initialLedgerState,
         reconcileScrollRequest: state.reconcileScrollRequest,
         chatFocusRequest: state.chatFocusRequest,
+        bankFocusRequest: state.bankFocusRequest,
       }
     : { ...state, resetArmed: true };
 }
@@ -354,34 +366,63 @@ export function shouldReadPaste(bank: BankState): boolean {
   return bank.pasteText.trim() !== '' && bank.pasteText !== bank.lastReadPaste;
 }
 
-/**
- * 거래내역 글을 표로 읽고 입금자명·입금액 열을 미리 고른다. 읽지 못하면 오류를 켜고 bank_parse_failed 를 만든다.
- * 파일과 붙여 넣기 가운데 마지막에 넣은 하나만 쓰므로 파일을 읽으면 붙여 넣기 칸을 비운다.
- * 새 거래내역은 앞서 맞춰 본 결과와 손으로 이은 입금을 지운다.
- */
-export function readBank(
-  state: LedgerState,
-  text: string,
-  kind: BankInputKind,
-): { state: LedgerState; event: AnalyticsEvent | null } {
-  const parsed = parseBankTable(text, kind);
-  const bank: BankState = {
-    ...initialBankState,
-    pasteText: kind === 'pasted_table' ? state.bank.pasteText : '',
-    lastReadPaste: kind === 'pasted_table' ? text : null,
-  };
-  const base = { ...state, ...NO_PICKER, reconciled: null, links: {}, resetArmed: false };
-  if (!parsed.ok) {
-    return { state: { ...base, bank: { ...bank, error: true } }, event: bankParseFailedEvent(kind) };
-  }
-  const guess = guessColumns(parsed.table.columns);
+type BankRead = { state: LedgerState; event: AnalyticsEvent | null };
+
+// 새 거래내역은 앞서 맞춰 본 결과와 손으로 이은 입금을 지운다. bank 는 처음 상태에 넣은 내용만 얹는다.
+// 파일과 붙여 넣기 가운데 마지막에 넣은 하나만 쓰므로 파일을 넣으면 붙여 넣기 칸이 비워진다.
+function withNewBank(state: LedgerState, bank: Partial<BankState>): LedgerState {
+  return { ...state, ...NO_PICKER, reconciled: null, links: {}, resetArmed: false, bank: { ...initialBankState, ...bank } };
+}
+
+function readTable(state: LedgerState, format: ReadBankFormat, table: BankTable, input: Partial<BankState>): BankRead {
+  const guess = guessColumns(table.columns);
+  const bank = { ...input, read: { format, table }, nameCol: guess.name, amountCol: guess.amount, timeCol: guess.time };
+  return { state: withNewBank(state, bank), event: null };
+}
+
+// 오류를 켜고 bank_parse_failed 를 만든다. 파일에서 난 오류만 「거래내역 파일 고르기」 로 포커스를 옮긴다.
+function failBank(state: LedgerState, kind: BankError['kind'], format: BankFormat, input: Partial<BankState>): BankRead {
+  const from = format === 'paste' ? 'paste' : 'file';
+  const next = withNewBank(state, { ...input, error: { kind, from } });
   return {
-    state: {
-      ...base,
-      bank: { ...bank, read: { kind, table: parsed.table }, nameCol: guess.name, amountCol: guess.amount, timeCol: guess.time },
-    },
-    event: null,
+    state: from === 'file' ? { ...next, bankFocusRequest: state.bankFocusRequest + 1 } : next,
+    event: bankParseFailedEvent(format),
   };
+}
+
+/**
+ * 거래내역 CSV 글이나 붙여 넣은 글을 표로 읽고 입금자명·입금액 열을 미리 고른다.
+ * 표를 찾지 못하면 「거래내역 표 없음」 오류를 켜고 bank_parse_failed 를 만든다.
+ */
+export function readBank(state: LedgerState, text: string, format: 'csv' | 'paste', fileName = ''): BankRead {
+  const input: Partial<BankState> =
+    format === 'paste' ? { pasteText: state.bank.pasteText, lastReadPaste: text } : { fileName };
+  const parsed = parseBankTable(text, format === 'paste' ? 'pasted_table' : 'csv_file');
+  if (!parsed.ok) return failBank(state, 'no_table', format, input);
+  return readTable(state, format, parsed.table, input);
+}
+
+// 엑셀을 읽지 못한 이유별 오류 문구. 그 밖에 읽지 못한 파일은 「거래내역 표 없음」 이다(ADR-0002 2.1).
+const WORKBOOK_ERROR: Record<WorkbookFailReason, BankError['kind']> = {
+  no_header: 'no_header',
+  encrypted: 'encrypted',
+  unreadable: 'no_table',
+};
+
+/** 엑셀 읽기 결과를 화면 상태로 옮긴다. 실패면 이유에 맞는 오류와 bank_parse_failed(xls|xlsx)를 만든다. */
+export function readWorkbook(
+  state: LedgerState,
+  result: WorkbookResult,
+  format: 'xls' | 'xlsx',
+  fileName: string,
+): BankRead {
+  if (!result.ok) return failBank(state, WORKBOOK_ERROR[result.reason], format, { fileName });
+  return readTable(state, format, result.table, { fileName });
+}
+
+/** 확장자가 csv·xls·xlsx 가 아닌 파일은 읽지 않고 확장자 오류와 bank_parse_failed(unknown)를 만든다. */
+export function rejectBankFile(state: LedgerState, fileName: string): BankRead {
+  return failBank(state, 'extension', 'unknown', { fileName });
 }
 
 /** 입금자명 열과 입금액 열을 서로 다른 열로 둘 다 골라야 「입금 맞춰 보기」 가 눌린다. */
@@ -389,9 +430,9 @@ export function canReconcile(bank: BankState): boolean {
   return bank.read !== null && bank.nameCol !== null && bank.amountCol !== null && bank.nameCol !== bank.amountCol;
 }
 
-function firstReconcileEvent(kind: BankInputKind, result: ReconcileResult): AnalyticsEvent {
+function firstReconcileEvent(format: ReadBankFormat, result: ReconcileResult): AnalyticsEvent {
   const unpaidCount = result.orderers.filter((orderer) => orderer.status === 'unpaid').length;
-  return reconcileCompleteEvent(kind, result.unmatched.length, unpaidCount);
+  return reconcileCompleteEvent(format, result.unmatched.length, unpaidCount);
 }
 
 /** 대조 결과를 만든다. reconcile_complete 는 같은 주문표에서 처음 한 번만 만든다. */
@@ -399,11 +440,11 @@ export function runReconcile(state: LedgerState): { state: LedgerState; event: A
   const { read, nameCol, amountCol, timeCol } = state.bank;
   if (state.sheet === null || read === null || nameCol === null || amountCol === null) return { state, event: null };
   const deposits = toDeposits(read.table, nameCol, amountCol, timeCol);
-  const event = state.reconcileReported ? null : firstReconcileEvent(read.kind, reconcile(state.sheet, deposits, state.links));
+  const event = state.reconcileReported ? null : firstReconcileEvent(read.format, reconcile(state.sheet, deposits, state.links));
   return {
     state: {
       ...state,
-      reconciled: { kind: read.kind, deposits },
+      reconciled: { format: read.format, deposits },
       reconcileReported: true,
       reconcileScrollRequest: state.reconcileScrollRequest + 1,
     },
