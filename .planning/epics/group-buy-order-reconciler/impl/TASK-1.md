@@ -248,6 +248,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 2. V5 를 막던 위반 2건은 `app/globals.css` 주석 속 hex 표기(`ai_tell_hex`)였다. 2절 「손대지 말 것」 에 적은 파일이지만 토큰 값은 그대로 두고 주석의 hex 글자만 지웠다. V5 가 종료 코드 0 을 요구해서다.
 3. `web_shot.py` 는 서버가 뜨지 않아 실패했다(`WEB_SHOT_RESULT=fail shots=0`). `ultra.config.json` 의 `web_preview` 명령(`npm --prefix apps/web exec -- next dev`)이 worktree 루트에서 `next dev` 를 띄워 `app` 폴더를 못 찾는다. 375·1280 폭·다크·키보드·동작 줄이기 확인은 미확인으로 남긴다.
 4. CIC-0005 명령(에뮬레이터로 감싼 전체 인수 시험)은 돌리지 않았다. 이 task 의 TC 는 모두 에뮬레이터 없이 도는 두 spec 에 있어 그 두 spec 을 `npm --prefix apps/web run test:acceptance -- <두 spec>` 으로 돌렸다.
+5. 재개 확인(2026-11-17): 하네스가 TC-012 를 TASK-2 로 옮기고 정적 서버 설정을 고친 에픽(PR #6)을 이 가지에 합쳤다(e83c0fc). 구현 코드는 바꾸지 않았다. 합친 뒤 전체 래퍼는 `GATE_VERIFY_RESULT=green checks=5 sha=e83c0fc` 이고 `verify_reported_tests.py` 는 `REPORTED_TESTS=green diff=11 missing=0` 이다. 이번에는 CIC-0005 명령을 그대로 돌렸다. TC-001~007·009·010 은 모두 passed 였다. failed 는 셋이다. TC-008·011 은 가격 안내 화면이 없어서이고 TC-012 는 `pricing_title` 단언에서 멈췄다. 셋 다 TASK-2 산출에 기댄다. 이번 실행에서 청크 요청이 끊겨 실패한 TC 는 없었다.
 
 ## N. Notes
 
