@@ -584,6 +584,23 @@ export function foreignScriptHosts(records: readonly RequestRecord[], origin: st
     .map((record) => new URL(record.url).hostname);
 }
 
+// 호스트가 googletagmanager.com 이나 google-analytics.com 으로 끝나는 요청의 URL.
+export function googleHosts(records: readonly RequestRecord[]): string[] {
+  return records
+    .filter((record) => {
+      const host = new URL(record.url).hostname;
+      return host.endsWith('googletagmanager.com') || host.endsWith('google-analytics.com');
+    })
+    .map((record) => record.url);
+}
+
+// 자원 종류가 script 이고 출처가 origin 과 같은 요청의 경로.
+export function sameOriginScriptPaths(records: readonly RequestRecord[], origin: string): string[] {
+  return records
+    .filter((record) => record.resourceType === 'script' && new URL(record.url).origin === origin)
+    .map((record) => new URL(record.url).pathname);
+}
+
 // 이름이나 매개변수 값이 EVENT_PARAMS 표에 없는 이벤트를 `이름.키=값` 으로 모은다. 이름이 표에 없으면 이름만 적는다.
 export function badEventValues(events: readonly TrackedEvent[]): string[] {
   return events.flatMap((event) => {
