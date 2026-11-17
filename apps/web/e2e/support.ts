@@ -4,42 +4,62 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import type { APIRequestContext, BrowserContext, Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import iconv from 'iconv-lite';
 
 import { UX_KEYS } from '../lib/ux-keys';
 
 export const K = {
-  pricingLink: UX_KEYS.groupBuyOrderReconciler01PricingLink,
-  consentBanner: UX_KEYS.groupBuyOrderReconciler01ConsentBanner,
-  consentAccept: UX_KEYS.groupBuyOrderReconciler01ConsentAccept,
-  consentReject: UX_KEYS.groupBuyOrderReconciler01ConsentReject,
-  chatFile: UX_KEYS.groupBuyOrderReconciler01ChatFile,
-  productTable: UX_KEYS.groupBuyOrderReconciler01ProductTable,
-  processButton: UX_KEYS.groupBuyOrderReconciler01ProcessButton,
-  formatError: UX_KEYS.groupBuyOrderReconciler01FormatError,
-  orderSection: UX_KEYS.groupBuyOrderReconciler01OrderSection,
-  downloadButton: UX_KEYS.groupBuyOrderReconciler01DownloadButton,
-  needsCheckSection: UX_KEYS.groupBuyOrderReconciler01NeedsCheckSection,
-  bankSection: UX_KEYS.groupBuyOrderReconciler01BankSection,
-  bankFile: UX_KEYS.groupBuyOrderReconciler01BankFile,
-  bankPaste: UX_KEYS.groupBuyOrderReconciler01BankPaste,
-  nameColumn: UX_KEYS.groupBuyOrderReconciler01NameColumn,
-  amountColumn: UX_KEYS.groupBuyOrderReconciler01AmountColumn,
-  reconcileButton: UX_KEYS.groupBuyOrderReconciler01ReconcileButton,
-  reconcileSection: UX_KEYS.groupBuyOrderReconciler01ReconcileSection,
-  unmatchedGroup: UX_KEYS.groupBuyOrderReconciler01UnmatchedGroup,
-  linkButton: UX_KEYS.groupBuyOrderReconciler01LinkButton,
-  linkPicker: UX_KEYS.groupBuyOrderReconciler01LinkPicker,
-  linkConfirm: UX_KEYS.groupBuyOrderReconciler01LinkConfirm,
-  mismatchGroup: UX_KEYS.groupBuyOrderReconciler01MismatchGroup,
-  unpaidGroup: UX_KEYS.groupBuyOrderReconciler01UnpaidGroup,
-  paidGroup: UX_KEYS.groupBuyOrderReconciler01PaidGroup,
-  pricingTitle: UX_KEYS.groupBuyOrderReconciler02PricingTitle,
-  emailInput: UX_KEYS.groupBuyOrderReconciler02EmailInput,
-  submitButton: UX_KEYS.groupBuyOrderReconciler02SubmitButton,
-  emailError: UX_KEYS.groupBuyOrderReconciler02EmailError,
-  doneMessage: UX_KEYS.groupBuyOrderReconciler02DoneMessage,
+  pricingLink: UX_KEYS.groupBuyOrderReconcilerI201PricingLink,
+  consentBanner: UX_KEYS.groupBuyOrderReconcilerI201ConsentBanner,
+  consentAccept: UX_KEYS.groupBuyOrderReconcilerI201ConsentAccept,
+  consentReject: UX_KEYS.groupBuyOrderReconcilerI201ConsentReject,
+  sourceChat: UX_KEYS.groupBuyOrderReconcilerI201SourceChat,
+  sourceForm: UX_KEYS.groupBuyOrderReconcilerI201SourceForm,
+  chatFile: UX_KEYS.groupBuyOrderReconcilerI201ChatFile,
+  formFile: UX_KEYS.groupBuyOrderReconcilerI201FormFile,
+  formNameColumn: UX_KEYS.groupBuyOrderReconcilerI201FormNameColumn,
+  formOrderColumns: UX_KEYS.groupBuyOrderReconcilerI201FormOrderColumns,
+  productTable: UX_KEYS.groupBuyOrderReconcilerI201ProductTable,
+  processButton: UX_KEYS.groupBuyOrderReconcilerI201ProcessButton,
+  formatError: UX_KEYS.groupBuyOrderReconcilerI201FormatError,
+  limitNotice: UX_KEYS.groupBuyOrderReconcilerI201LimitNotice,
+  limitTitle: UX_KEYS.groupBuyOrderReconcilerI201LimitTitle,
+  limitText: UX_KEYS.groupBuyOrderReconcilerI201LimitText,
+  upgradeButton: UX_KEYS.groupBuyOrderReconcilerI201UpgradeButton,
+  orderSection: UX_KEYS.groupBuyOrderReconcilerI201OrderSection,
+  downloadButton: UX_KEYS.groupBuyOrderReconcilerI201DownloadButton,
+  needsCheckSection: UX_KEYS.groupBuyOrderReconcilerI201NeedsCheckSection,
+  bankSection: UX_KEYS.groupBuyOrderReconcilerI201BankSection,
+  bankFile: UX_KEYS.groupBuyOrderReconcilerI201BankFile,
+  bankPaste: UX_KEYS.groupBuyOrderReconcilerI201BankPaste,
+  bankError: UX_KEYS.groupBuyOrderReconcilerI201BankError,
+  nameColumn: UX_KEYS.groupBuyOrderReconcilerI201NameColumn,
+  amountColumn: UX_KEYS.groupBuyOrderReconcilerI201AmountColumn,
+  reconcileButton: UX_KEYS.groupBuyOrderReconcilerI201ReconcileButton,
+  reconcileSection: UX_KEYS.groupBuyOrderReconcilerI201ReconcileSection,
+  unmatchedGroup: UX_KEYS.groupBuyOrderReconcilerI201UnmatchedGroup,
+  suggestList: UX_KEYS.groupBuyOrderReconcilerI201SuggestList,
+  suggestAccept: UX_KEYS.groupBuyOrderReconcilerI201SuggestAccept,
+  linkButton: UX_KEYS.groupBuyOrderReconcilerI201LinkButton,
+  linkPicker: UX_KEYS.groupBuyOrderReconcilerI201LinkPicker,
+  linkConfirm: UX_KEYS.groupBuyOrderReconcilerI201LinkConfirm,
+  mismatchGroup: UX_KEYS.groupBuyOrderReconcilerI201MismatchGroup,
+  unpaidGroup: UX_KEYS.groupBuyOrderReconcilerI201UnpaidGroup,
+  paidGroup: UX_KEYS.groupBuyOrderReconcilerI201PaidGroup,
+  amountCheckGroup: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckGroup,
+  amountCheckTitle: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckTitle,
+  reminderSection: UX_KEYS.groupBuyOrderReconcilerI201ReminderSection,
+  reminderTitle: UX_KEYS.groupBuyOrderReconcilerI201ReminderTitle,
+  reminderText: UX_KEYS.groupBuyOrderReconcilerI201ReminderText,
+  reminderFooter: UX_KEYS.groupBuyOrderReconcilerI201ReminderFooter,
+  reminderCopy: UX_KEYS.groupBuyOrderReconcilerI201ReminderCopy,
+  reminderCopied: UX_KEYS.groupBuyOrderReconcilerI201ReminderCopied,
+  pricingTitle: UX_KEYS.groupBuyOrderReconcilerI202PricingTitle,
+  emailInput: UX_KEYS.groupBuyOrderReconcilerI202EmailInput,
+  submitButton: UX_KEYS.groupBuyOrderReconcilerI202SubmitButton,
+  emailError: UX_KEYS.groupBuyOrderReconcilerI202EmailError,
+  doneMessage: UX_KEYS.groupBuyOrderReconcilerI202DoneMessage,
 } as const;
 
 type UxKey = (typeof K)[keyof typeof K];
@@ -191,6 +211,159 @@ export function inOrder(parts: readonly string[]): RegExp {
   return new RegExp(parts.map(escapeRegExp).join('[\\s\\S]*?'));
 }
 
+export const SITE_ORIGIN = 'http://127.0.0.1:4173';
+
+// 클립보드를 읽고 쓰는 시험을 위해 사이트 출처에 권한을 준다.
+export async function grantClipboard(context: BrowserContext): Promise<void> {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE_ORIGIN });
+}
+
+// 0 번째는 열려 있는 첫 페이지를 쓰고, 그 뒤는 같은 컨텍스트에서 새 페이지를 열어 처음 화면으로 간다.
+export async function pageFor(context: BrowserContext, first: Page, index: number): Promise<Page> {
+  if (index === 0) return first;
+  const next = await context.newPage();
+  await next.goto('/');
+  return next;
+}
+
+// Key 요소 안에 그 역할의 요소가 있으면 안쪽을, 없으면 Key 요소 자체를 돌려준다.
+// 라디오·체크 칸·선택 목록에 Key 가 입력 요소에 달리든 감싸는 요소에 달리든 같은 방식으로 다루려는 것이다.
+export async function controlOf(
+  page: Page,
+  key: UxKey,
+  role: 'radio' | 'checkbox' | 'combobox' | 'button',
+): Promise<Locator> {
+  const holder = ux(page, key);
+  const inner = holder.getByRole(role);
+  return (await inner.count()) > 0 ? inner.first() : holder;
+}
+
+export async function chooseSource(page: Page, source: 'chat' | 'form'): Promise<void> {
+  const control = await controlOf(page, source === 'chat' ? K.sourceChat : K.sourceForm, 'radio');
+  await control.check();
+}
+
+export async function fillProducts(page: Page, name = 'products.txt'): Promise<void> {
+  await ux(page, K.productTable).fill(fixtureText(name));
+}
+
+// 「<형식 이름> 대화, 메시지 12개」 로 시작하는 요약. 「모바일 txt」 가 「영어 모바일 txt」 요약에 걸리지 않게 앞 글자를 본다.
+export function formatSummary(page: Page, format: string): Locator {
+  return page.getByText(new RegExp(`(?<!영어 )${escapeRegExp(format)} 대화, 메시지 12개`)).first();
+}
+
+// scope 안에서 include 글을 모두 품고 exclude 글은 하나도 품지 않은 가장 바깥 요소 하나.
+export function itemWith(scope: Locator, include: readonly string[], exclude: readonly string[] = []): Locator {
+  let item = scope.locator('*');
+  for (const text of include) item = item.filter({ hasText: text });
+  for (const text of exclude) item = item.filter({ hasNotText: text });
+  return item.first();
+}
+
+// 선택 목록이 지금 보여 주는 글. 네이티브 select 면 선택된 option 글, 아니면 combobox 글이다.
+export async function selectedOption(group: Locator): Promise<string> {
+  const isSelect = await group.evaluate((el) => el.tagName === 'SELECT');
+  const native = isSelect ? group : group.locator('select').first();
+  if (isSelect || (await native.count()) > 0) {
+    return native.evaluate((el) => (el as HTMLSelectElement).selectedOptions[0]?.textContent?.trim() ?? '');
+  }
+  return ((await group.getByRole('combobox').first().textContent()) ?? '').trim();
+}
+
+// 「거래내역 N건을 읽었어요」 의 N. 글이 아직 없으면 null.
+export async function bankReadCount(section: Locator): Promise<number | null> {
+  const match = /거래내역 (\d+)건을 읽었어요/.exec((await section.textContent()) ?? '');
+  return match ? Number(match[1]) : null;
+}
+
+export async function chooseBankColumns(page: Page): Promise<void> {
+  await chooseColumn(page, ux(page, K.nameColumn), '보낸분');
+  await chooseColumn(page, ux(page, K.amountColumn), '입금액');
+}
+
+export async function bodyText(page: Page): Promise<string> {
+  return page.evaluate(() => document.body.innerText);
+}
+
+export function presentTerms(text: string, terms: readonly string[]): string[] {
+  return terms.filter((term) => text.includes(term));
+}
+
+// E2 「화면 어디에도 없어야 하는 값」: 폼 응답에서 고르지 않은 열의 값.
+export const FORM_FORBIDDEN = [
+  '010-1234-5678',
+  '010-2222-3333',
+  '010-3333-4444',
+  '010-5555-6666',
+  '010-7777-8888',
+  '망원로',
+  '호수로',
+  '센텀로',
+  '동성로',
+  '용봉로',
+  '오후 9:00:00',
+] as const;
+
+// 주인 없는 입금 행 하나. 그 입금자명이 들었고 다른 입금자명은 없으면서 「주문자에게 잇기」 버튼을 품은 가장 바깥 요소다.
+// 제안 상자가 행 안에 있든 행을 감싼 요소 안에 있든 함께 잡히게 가장 바깥 요소를 고른다.
+export function unmatchedRow(page: Page, depositor: string, others: readonly string[]): Locator {
+  let row = ux(page, K.unmatchedGroup).locator('*').filter({ hasText: depositor });
+  for (const other of others) row = row.filter({ hasNotText: other });
+  return row.filter({ has: ux(page, K.linkButton) }).first();
+}
+
+export async function readClipboard(page: Page): Promise<string> {
+  return page.evaluate(() => navigator.clipboard.readText());
+}
+
+// E5 안내 문구 칸의 처음 글. 꼬리말이 꺼지면 앞 여섯 줄이다.
+export function reminderLines(origin: string, footer: boolean): string {
+  const lines = [
+    '공구 입금 안내드려요.',
+    '아래 분들은 아직 입금이 확인되지 않았어요.',
+    '김민지 님 111,000원',
+    '최유나 님 30,000원',
+    '박서준 님 22,000원',
+    '입금하신 분은 말씀해 주세요.',
+  ];
+  if (footer) lines.push(`공구장부로 정리했어요 ${origin}/?utm_source=reminder_footer`);
+  return lines.join('\n');
+}
+
+export async function pageOrigin(page: Page): Promise<string> {
+  return page.evaluate(() => location.origin);
+}
+
+// analytics-spec 7절 이벤트 열일곱 개의 허용 매개변수. 이벤트 이름 → 매개변수 이름 → 허용 값.
+// 값이 없는 이벤트는 빈 객체다. 단언은 쓰는 쪽 시험 몸에서 한다.
+export const EVENT_PARAMS: Record<string, Record<string, readonly string[]>> = {
+  order_sheet_download: { format: ['csv'], people_bucket: ['1-10', '11-30', '31+'] },
+  chat_parsed: {
+    format: ['mobile_txt', 'pc_txt', 'pc_csv', 'en_txt', 'unknown'],
+    orders_bucket: ['0', '1-10', '11-30', '31+'],
+    needs_check_ratio_bucket: ['0', '1-10', '11-30', '31+'],
+  },
+  form_parsed: { format: ['form_csv', 'unknown'], orders_bucket: ['0', '1-10', '11-30', '31+'] },
+  input_processed: { source: ['chat', 'form'] },
+  input_unreadable: { source: ['chat', 'form'] },
+  reconcile_complete: {
+    bank_format: ['csv', 'xls', 'xlsx', 'paste'],
+    unmatched_bucket: ['0', '1-3', '4-10', '11+'],
+    unpaid_bucket: ['0', '1-3', '4-10', '11+'],
+  },
+  bank_parse_failed: { bank_format: ['csv', 'xls', 'xlsx', 'paste', 'unknown'] },
+  name_suggest_shown: { suggest_bucket: ['1-3', '4-10', '11+'] },
+  name_suggest_accept: {},
+  reminder_shown: { unpaid_bucket: ['1-3', '4-10', '11+'] },
+  reminder_copy: { footer: ['on', 'off'], unpaid_bucket: ['1-3', '4-10', '11+'] },
+  footer_first_visit: {},
+  pricing_view: { trigger: ['nav', 'limit_30'] },
+  limit_pricing_view: {},
+  upgrade_click: {},
+  preregister_submit: {},
+  limit_preregister_submit: {},
+};
+
 const EMULATOR = 'http://127.0.0.1:8080';
 const PROJECT_PATH = 'projects/demo-gonggu-jangbu/databases/(default)/documents';
 
@@ -219,3 +392,81 @@ export async function readPreregistrations(request: APIRequestContext): Promise<
 }
 
 export const PREREGISTER_PATH = '/documents/preregistrations';
+
+// 기대하는 이벤트 한 줄. 매개변수가 없는 이벤트는 빈 객체다.
+export function evt(name: string, params: Record<string, unknown> = {}): TrackedEvent {
+  return { name, params };
+}
+
+// 「내려받기」 버튼을 누르고 내려받기가 시작될 때까지 기다린다.
+export async function clickDownload(page: Page): Promise<void> {
+  const downloading = page.waitForEvent('download');
+  await ux(page, K.downloadButton).click();
+  await downloading;
+}
+
+export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; body: string };
+
+// 컨텍스트 안 모든 페이지의 요청을 모은다. 본문은 UTF-8 글로 푼다.
+export function recordContextRequests(context: BrowserContext): RequestRecord[] {
+  const records: RequestRecord[] = [];
+  context.on('request', (request) => {
+    let decodedUrl = request.url();
+    try {
+      decodedUrl = decodeURIComponent(request.url());
+    } catch {
+      // 퍼센트 부호가 깨진 URL 은 원문을 그대로 둔다.
+    }
+    records.push({
+      url: request.url(),
+      decodedUrl,
+      resourceType: request.resourceType(),
+      body: request.postDataBuffer()?.toString('utf8') ?? '',
+    });
+  });
+  return records;
+}
+
+// URL 원문·퍼센트 디코딩 값·본문 가운데 어디든 term 이 들었으면 `term -> url` 로 모은다.
+export function leaks(records: readonly RequestRecord[], terms: readonly string[]): string[] {
+  return terms.flatMap((term) =>
+    records
+      .filter(
+        (record) => record.url.includes(term) || record.decodedUrl.includes(term) || record.body.includes(term),
+      )
+      .map((record) => `${term} -> ${record.url.slice(0, 200)}`),
+  );
+}
+
+// 자원 종류가 script 이고 출처가 origin 과 다른 요청의 호스트.
+export function foreignScriptHosts(records: readonly RequestRecord[], origin: string): string[] {
+  return records
+    .filter((record) => record.resourceType === 'script' && new URL(record.url).origin !== origin)
+    .map((record) => new URL(record.url).hostname);
+}
+
+// 이름이나 매개변수 값이 EVENT_PARAMS 표에 없는 이벤트를 `이름.키=값` 으로 모은다. 이름이 표에 없으면 이름만 적는다.
+export function badEventValues(events: readonly TrackedEvent[]): string[] {
+  return events.flatMap((event) => {
+    const allowed = EVENT_PARAMS[event.name];
+    if (!allowed) return [event.name];
+    return Object.entries(event.params)
+      .filter(([key, value]) => !(allowed[key] ?? []).includes(String(value)))
+      .map(([key, value]) => `${event.name}.${key}=${String(value)}`);
+  });
+}
+
+// 시험 설정과 같은 값으로 저장소가 빈 새 브라우저 컨텍스트를 만든다(browser.newContext() 는 프로젝트 use 를 받지 않는다).
+export async function freshContext(browser: Browser): Promise<BrowserContext> {
+  return browser.newContext({
+    baseURL: SITE_ORIGIN,
+    viewport: { width: 390, height: 844 },
+    timezoneId: 'Asia/Seoul',
+    locale: 'ko-KR',
+    acceptDownloads: true,
+  });
+}
+
+export async function consentValue(page: Page): Promise<string | null> {
+  return page.evaluate(() => localStorage.getItem('gonggu-jangbu.consent'));
+}

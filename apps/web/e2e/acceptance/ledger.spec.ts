@@ -126,7 +126,7 @@ test('TC-group-buy-order-reconciler-003 지원하지 않는 txt 는 오류와 �
 
   const error = ux(page, K.formatError);
   await expect(error).toContainText(
-    '읽을 수 없는 파일이에요. 카카오톡 모바일 대화 내보내기 txt(Android·iOS, 한국어 설정)만 읽을 수 있어요.',
+    '읽을 수 없는 파일이에요. 카카오톡 대화 내보내기 가운데 모바일 txt(한국어·영어), PC txt(한국어·영어), PC csv 만 읽을 수 있어요.',
   );
   await expect(error).toHaveAttribute('role', 'alert');
   await expect(ux(page, K.orderSection)).toHaveCount(0);

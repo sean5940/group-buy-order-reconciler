@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  EVENT_PARAMS,
   K,
   dataLayerEvents,
   linkButtonOf,
@@ -15,15 +16,10 @@ import {
   ux,
 } from '../support';
 
-// analytics-spec 1절 매개변수 고정 값.
-const ALLOWED_VALUES: Record<string, readonly string[]> = {
-  order_sheet_download: ['csv', '1-10', '11-30', '31+'],
-  chat_parsed: ['mobile_txt', 'unknown', '0', '1-10', '11-30', '31+'],
-  reconcile_complete: ['csv_file', 'pasted_table', '0', '1-3', '4-10', '11+'],
-  bank_parse_failed: ['csv_file', 'pasted_table'],
-  pricing_view: ['nav'],
-  preregister_submit: [],
-};
+// analytics-spec 7절 매개변수 고정 값. 이벤트마다 매개변수 이름을 빼고 값만 모은다.
+const ALLOWED_VALUES: Record<string, readonly string[]> = Object.fromEntries(
+  Object.entries(EVENT_PARAMS).map(([name, params]) => [name, Object.values(params).flat()]),
+);
 const ALL_ALLOWED = new Set(Object.values(ALLOWED_VALUES).flat());
 
 const FORBIDDEN = [
@@ -121,14 +117,16 @@ test('TC-group-buy-order-reconciler-010 입금 대조와 거래내역 실패 이
   // 읽는 시점을 명세가 정하지 않아 입력 뒤 칸을 벗어나는 것까지 한다.
   await ux(page, K.bankPaste).blur();
   await expect(ux(page, K.bankSection)).toContainText(
-    '거래내역에서 표를 찾지 못했어요. CSV 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
+    '거래내역에서 표를 찾지 못했어요. CSV, xls, xlsx 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
   );
   await expect
     .poll(() => dataLayerEvents(page, 'bank_parse_failed'))
-    .toEqual([{ name: 'bank_parse_failed', params: { bank_format: 'pasted_table' } }]);
+    .toEqual([{ name: 'bank_parse_failed', params: { bank_format: 'paste' } }]);
 
   await reconcileWith(page, 'bank.csv');
-  const expected = [{ name: 'reconcile_complete', params: { bank_format: 'csv_file', unmatched_bucket: '1-3' } }];
+  const expected = [
+    { name: 'reconcile_complete', params: { bank_format: 'csv', unmatched_bucket: '1-3', unpaid_bucket: '1-3' } },
+  ];
   await expect.poll(() => dataLayerEvents(page, 'reconcile_complete')).toEqual(expected);
 
   // 다시 누르거나 손으로 이어도 늘지 않는다.
