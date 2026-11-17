@@ -62,7 +62,7 @@ async function readBankFile(file: File): Promise<void> {
     updateLedgerState((s) => ({ ...s, bank: { ...s.bank, loading: true } }));
   }, LOADING_DELAY_MS);
   try {
-    // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 바이트로 넘겨 표를 찾지 못한 오류로 끝낸다.
+    // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 바이트로 넘겨 CSV 는 표 없음, 엑셀은 읽기 실패 오류로 끝낸다.
     const bytes = await file.arrayBuffer().catch(() => new ArrayBuffer(0));
     if (format === 'csv') {
       const text = decodeBankFile(bytes);
