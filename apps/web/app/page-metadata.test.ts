@@ -10,6 +10,16 @@ describe('첫 화면 metadata', () => {
     expect(title.absolute).toContain('공구장부');
   });
 
+  it('title 과 description 이 새 검색어 둘을 모두 담는다', () => {
+    const title = metadata.title as { absolute: string };
+    const searchTerms = ['공구 주문서 엑셀 정리', '은행 거래내역 엑셀 입금 확인'];
+
+    for (const term of searchTerms) {
+      expect(title.absolute).toContain(term);
+      expect(metadata.description).toContain(term);
+    }
+  });
+
   it('Open Graph title 이 문서 title 과 같다', () => {
     const title = metadata.title as { absolute: string };
     const og = metadata.openGraph as { title: string };
