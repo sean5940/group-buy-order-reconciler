@@ -5,10 +5,15 @@ import type { JSX } from 'react';
 import { Lock } from 'lucide-react';
 
 import { IntakeSection } from '@/components/ledger/intake-section';
+import { useLedgerState } from '@/components/ledger/ledger-store';
+import { OrderSection } from '@/components/ledger/order-section';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 // ADR-0001 6절 시그니처. 한 화면에 ① 넣기 → ② 주문표 → ③ 입금 대조를 위에서 아래로 쌓는다(UXDR-0001).
 export function LedgerTool(): JSX.Element {
+  const state = useLedgerState();
+  const resultSheet = state.stage === 'result' ? state.sheet : null;
+
   return (
     <>
       <header className="sticky top-0 z-30 h-14 border-b bg-card">
@@ -38,6 +43,7 @@ export function LedgerTool(): JSX.Element {
           </p>
         </div>
         <IntakeSection />
+        {resultSheet && <OrderSection sheet={resultSheet} />}
       </main>
     </>
   );

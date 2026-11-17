@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type DragEvent, type JSX } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type DragEvent, type JSX } from 'react';
 import { FileText, TriangleExclamationPoint } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,19 @@ const EXPORT_STEPS = [
   '설정에서 대화 내용 내보내기를 고릅니다',
   '텍스트만 보내기로 받은 txt 를 여기에 넣습니다',
 ];
+
+function subscribeNothing(): () => void {
+  return () => {};
+}
+
+// 서버 렌더 HTML 에서는 false, 하이드레이션 뒤에는 true 다.
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+}
 
 async function startProcessing(): Promise<void> {
   const state = getLedgerState();
@@ -87,6 +100,8 @@ function LoadingBlock(props: { sourceName: string }): JSX.Element {
 
 export function IntakeSection(): JSX.Element {
   const state = useLedgerState();
+  // 하이드레이션 전에는 누름 처리기가 없어 파일 선택 창이 안 열린다. 그동안 버튼을 막아 둔다.
+  const hydrated = useHydrated();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatButtonRef = useRef<HTMLButtonElement>(null);
   const { error } = state;
@@ -123,6 +138,7 @@ export function IntakeSection(): JSX.Element {
             type="button"
             variant="outline"
             aria-describedby="chat-file-help"
+            disabled={!hydrated}
             data-ux-key={UX_KEYS.groupBuyOrderReconciler01ChatFile}
             className={cn(error?.kind === 'format' && 'border-2 border-status-unpaid')}
             onClick={() => fileInputRef.current?.click()}
