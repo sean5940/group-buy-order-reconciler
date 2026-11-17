@@ -13,7 +13,7 @@ owner_function: engineer
 risk: medium
 implements: [REQ-group-buy-order-reconciler-006, UX-group-buy-order-reconciler-02]
 decided-by: [ADR-0001, UXDR-0001]
-tested-by: [TC-group-buy-order-reconciler-008, TC-group-buy-order-reconciler-011]
+tested-by: [TC-group-buy-order-reconciler-008, TC-group-buy-order-reconciler-011, TC-group-buy-order-reconciler-012]
 input-docs:
   - .planning/epics/group-buy-order-reconciler/brief.md
 related:
@@ -49,7 +49,7 @@ superseded-by: null
 
 ## 4. 검증 기준
 
-- [ ] V1: 저장소 루트에서 `npx firebase-tools emulators:exec --only firestore --project demo-gonggu-jangbu "npm --prefix apps/web run test:acceptance"`(CIC-0005 명령) 를 돌린 뒤 `apps/web/playwright-report.json` 에서 TC-001~TC-012 가 모두 passed 다(TC-008·011 은 이 task 몫, 나머지는 회귀 확인. integration 층).
+- [ ] V1: 저장소 루트에서 `npx firebase-tools emulators:exec --only firestore --project demo-gonggu-jangbu "npm --prefix apps/web run test:acceptance"`(CIC-0005 명령) 를 돌린 뒤 `apps/web/playwright-report.json` 에서 TC-001~TC-012 가 모두 passed 다(TC-008·011·012 는 이 task 몫, 나머지는 회귀 확인. integration 층. TC-012 는 가격 안내 화면이 있어야 통과해 TASK-1 에서 옮겨 왔다).
 - [ ] V2: `isValidEmail`·`preregisterUrl`·`submitPreregistration` 단위 시험이 통과한다: 254자 초과·`tc008@` 거부, `PREREGISTER_EMULATOR_HOST` 가 비면 운영 주소(`https://firestore.googleapis.com/v1/projects/gonggu-jangbu-sean5940/databases/(default)/documents/preregistrations`), `isOnline` 이 거짓이면 `'offline'`, `timeoutMs` 안에 응답이 없으면 `'failed'`. 명령: `npm --prefix apps/web test -- --reporter=default --reporter=json --outputFile.json=test-report.json` 종료 코드 0.
 - [ ] V3: 보안 규칙이 에뮬레이터에서 막는다. 저장소 루트에서 `npx firebase-tools emulators:exec --only firestore --project demo-gonggu-jangbu "npm --prefix apps/web run test:rules"` 가 종료 코드 0 이다. `test:rules` 는 이 task 가 더하는 스크립트 `node lib/preregister/rules-check.mjs` 다. 스크립트는 `.test.ts` 가 아니라 `test` 스크립트(CIC-0003)의 vitest 에 잡히지 않는다. 스크립트는 인증 없는 REST 요청(`http://127.0.0.1:8080/v1/projects/demo-gonggu-jangbu/databases/(default)/documents/preregistrations`)에 대해 `email`·`source` 만 든 문서 생성은 200, 키 하나 더 든 생성·이메일 꼴 아닌 생성·`source` 가 `pricing` 이 아닌 생성·목록 읽기·삭제는 403 임을 보고, 하나라도 다르면 그 경우를 출력하고 종료 코드 1 로 끝난다.
 - [ ] V4: `npm --prefix apps/web ci && npm --prefix apps/web run build` 가 종료 코드 0 이다(release.json `build.command`, `ultra.config.json` gates 마지막 줄).
