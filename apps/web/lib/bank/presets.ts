@@ -1,4 +1,4 @@
-// ADR-0003 2.2절. 은행 앱이 내려주는 거래내역의 열 제목 꼴. 몸은 TASK-1 이 채우고 지금은 타입 기본값만 돌려준다.
+// ADR-0003 2.2절. 은행 앱이 내려주는 거래내역의 열 제목 꼴.
 
 export type BankPresetId = 'kakaobank' | 'tossbank' | 'kb' | 'shinhan' | 'woori' | 'hana' | 'nh';
 
@@ -30,16 +30,27 @@ export interface BankPresetMatch {
 
 /** 열 제목 한 칸을 견주기 좋게 맞춘다(NFC, 모든 공백 제거). */
 export function normalizeHeader(cell: string): string {
-  return cell;
+  return cell.normalize('NFC').replace(/\s+/g, '');
+}
+
+// 후보 중 하나와 같은 가장 왼쪽 열 번호. 없으면 -1. 부분 일치는 쓰지 않는다(입금(원)과 입금이 갈린다).
+function leftmostColumn(cells: readonly string[], headers: readonly string[]): number {
+  const candidates = headers.map(normalizeHeader);
+  return cells.findIndex((cell) => candidates.includes(cell));
 }
 
 /** 열 제목 줄이 정확히 한 은행 꼴에만 맞으면 그 꼴과 이름·금액 열 번호를 돌려준다. */
 export function matchBankPreset(columns: readonly string[]): BankPresetMatch | null {
-  void columns;
-  return null;
+  const cells = columns.map(normalizeHeader);
+  const matches: BankPresetMatch[] = [];
+  for (const preset of BANK_PRESETS) {
+    const nameColumn = leftmostColumn(cells, preset.nameHeaders);
+    const amountColumn = leftmostColumn(cells, preset.amountHeaders);
+    if (nameColumn >= 0 && amountColumn >= 0) matches.push({ preset, nameColumn, amountColumn });
+  }
+  return matches.length === 1 ? matches[0] : null;
 }
 
 export function bankPresetParam(match: BankPresetMatch | null): BankPresetParam {
-  void match;
-  return 'none';
+  return match?.preset.id ?? 'none';
 }

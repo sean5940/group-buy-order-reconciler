@@ -39,29 +39,29 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     label: '주인 없는 입금',
     unit: '건',
     Icon: CircleQuestionMark,
-    groupKey: UX_KEYS.groupBuyOrderReconcilerI201UnmatchedGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconcilerI201UnmatchedTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI301UnmatchedGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI301UnmatchedTitle,
   },
   mismatch: {
     label: '금액 불일치',
     unit: '명',
     Icon: EqualNot,
-    groupKey: UX_KEYS.groupBuyOrderReconcilerI201MismatchGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconcilerI201MismatchTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI301MismatchGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI301MismatchTitle,
   },
   unpaid: {
     label: '미입금',
     unit: '명',
     Icon: Circle,
-    groupKey: UX_KEYS.groupBuyOrderReconcilerI201UnpaidGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconcilerI201UnpaidTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI301UnpaidGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI301UnpaidTitle,
   },
   paid: {
     label: '입금 완료',
     unit: '명',
     Icon: CircleCheck,
-    groupKey: UX_KEYS.groupBuyOrderReconcilerI201PaidGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconcilerI201PaidTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI301PaidGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI301PaidTitle,
   },
   amount_check: {
     label: '금액 확인 필요',
@@ -289,13 +289,13 @@ export function ReconcileSection(): JSX.Element | null {
     <section
       ref={sectionRef}
       aria-labelledby="reconcile-title"
-      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReconcileSection}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ReconcileSection}
       className="flex scroll-mt-18 flex-col gap-4 rounded-xl border bg-card p-4"
     >
       <div className="flex flex-col gap-1">
         <h2
           id="reconcile-title"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReconcileTitle}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ReconcileTitle}
           className="text-lg font-bold"
         >
           대조 결과

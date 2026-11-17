@@ -101,7 +101,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
           readOnly={loading}
           aria-invalid={stage === 'invalid' || undefined}
           aria-describedby="preregister-email-help"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202EmailInput}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302EmailInput}
           className="read-only:bg-muted"
           onChange={() => setStage(stageAfterEdit)}
         />
@@ -109,7 +109,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
           {errorText ? (
             <p
               role="alert"
-              data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202EmailError}
+              data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302EmailError}
               className="flex items-start gap-2 text-sm text-status-unpaid"
             >
               <TriangleExclamationPoint aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -123,7 +123,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
       {stage === 'offline' && (
         <p
           role="status"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202OfflineMessage}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302OfflineMessage}
           className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm"
         >
           <WifiOff aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -132,7 +132,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
       )}
       <Button
         type="submit"
-        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202SubmitButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302SubmitButton}
         className="w-full"
         disabled={!hydrated || loading}
       >

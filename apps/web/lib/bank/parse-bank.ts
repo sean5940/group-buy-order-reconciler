@@ -1,4 +1,5 @@
 // ADR-0001 6절 시그니처. 거래내역 파일·붙여 넣은 글을 표로 읽고 입금자명·입금액 열을 짐작한다.
+import { matchBankPreset } from '@/lib/bank/presets';
 import { decodeText } from '@/lib/text/decode';
 
 export type BankInputKind = 'csv_file' | 'pasted_table';
@@ -78,9 +79,28 @@ export function parseBankTable(text: string, kind: BankInputKind): BankParseResu
   return { ok: false };
 }
 
-/** 스텁: CSV·붙여 넣기 공통으로 표를 읽는 몸은 TASK-1 이 채운다. */
+export const HEADER_KEYWORDS: readonly string[] = ['입금', '입금액', '맡기신금액', '보낸분', '입금자명', '적요', '거래일시'];
+
+const HEADER_SEARCH_ROWS = 30;
+
+/** 위 30줄 안에서 열 제목 줄을 찾는다. 0부터 센다. */
+export function findHeaderRow(rows: readonly (readonly string[])[]): number | null {
+  const found = rows.slice(0, HEADER_SEARCH_ROWS).findIndex((row) => {
+    if (matchBankPreset(row) !== null) return true;
+    const hits = row.filter((cell) => HEADER_KEYWORDS.some((keyword) => squash(cell).includes(keyword)));
+    return hits.length >= 2;
+  });
+  return found < 0 ? null : found;
+}
+
+/** CSV·붙여 넣은 글을 표로 읽는다. 열 제목 줄을 먼저 찾고, 없으면 칸이 둘 이상인 첫 줄을 열 제목으로 본다. */
 export function parseBankText(text: string): BankTextResult {
-  void text;
+  const body = text.startsWith(BOM) ? text.slice(BOM.length) : text;
+  for (const delimiter of ['\t', ',']) {
+    const rows = splitCells(body, delimiter);
+    const header = findHeaderRow(rows) ?? rows.findIndex((row) => row.filter((cell) => cell !== '').length >= 2);
+    if (header >= 0) return { ok: true, table: { columns: rows[header], rows: rows.slice(header + 1).filter(isWide) } };
+  }
   return { ok: false, reason: 'no_table' };
 }
 

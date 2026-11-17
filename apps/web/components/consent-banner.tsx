@@ -70,11 +70,11 @@ export function ConsentBanner(): JSX.Element | null {
       ref={bannerRef}
       role="region"
       aria-label="분석 쿠키 동의"
-      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentBanner}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentBanner}
       className="fixed inset-x-0 bottom-0 z-40 bg-card shadow-[0_-1px_0_var(--border),0_-6px_16px_hsl(162_18.5%_10.6%/0.10)]"
     >
       <div className="mx-auto flex max-w-160 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-        <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentText} className="flex-1 text-sm">
+        <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentText} className="flex-1 text-sm">
           방문 통계를 위해 분석 쿠키를 써도 될까요? 넣은 파일 내용은 통계에 담지 않아요.
         </p>
         <div className="flex gap-2">
@@ -82,7 +82,7 @@ export function ConsentBanner(): JSX.Element | null {
             type="button"
             variant="outline"
             className="flex-1 sm:flex-none"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentReject}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentReject}
             data-sdlc-consent="reject"
             onClick={() => choose('reject')}
           >
@@ -92,7 +92,7 @@ export function ConsentBanner(): JSX.Element | null {
             type="button"
             variant="outline"
             className="flex-1 sm:flex-none"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentAccept}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentAccept}
             data-sdlc-consent="accept"
             onClick={() => choose('accept')}
           >
