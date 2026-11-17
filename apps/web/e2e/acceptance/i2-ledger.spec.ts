@@ -294,9 +294,10 @@ test('TC-group-buy-order-reconciler-i2-004 유사 이름은 제안만 하고 누
     await expect(list).toContainText(inOrder([suggestion.candidate, ...suggestion.texts]));
   }
   await expect(ux(unmatchedRow(page, '이하눌', ['김민지(301호)', '서준', '최유나엄마', '쿠팡환불']), K.suggestList)).not.toContainText('금액 같음');
-  await expect(
-    ux(unmatchedRow(page, '쿠팡환불', ['김민지(301호)', '서준', '최유나엄마', '이하눌']), K.suggestList),
-  ).toHaveCount(0);
+  // 행을 못 찾아도 개수는 0 이라, 행이 있는지 먼저 본 뒤 제안 상자가 없는지 본다.
+  const coupangRow = unmatchedRow(page, '쿠팡환불', ['김민지(301호)', '서준', '최유나엄마', '이하눌']);
+  await expect(coupangRow).toContainText('7,000원');
+  await expect(ux(coupangRow, K.suggestList)).toHaveCount(0);
 
   const unpaid = ux(page, K.unpaidGroup);
   for (const name of ['김민지', '박서준', '이하늘', '최유나']) {

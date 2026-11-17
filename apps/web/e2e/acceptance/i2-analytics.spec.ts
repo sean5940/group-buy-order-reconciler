@@ -152,6 +152,8 @@ test('TC-group-buy-order-reconciler-i2-008 새 흐름에서 파일 내용이 네
   await expect(ux(reminder, K.reminderFooter)).toBeVisible();
   await (await controlOf(reminder, K.reminderFooter, 'checkbox')).uncheck();
   await ux(reminder, K.reminderCopy).click();
+  // 둘째 복사 이벤트는 클립보드 쓰기 뒤에 나서, 모이기를 기다린 뒤 값을 읽는다.
+  await expect.poll(async () => (await dataLayerEvents(reminder, 'reminder_copy')).length).toBe(2);
   events.push(...(await dataLayerEvents(reminder)));
 
   expect(leaks(records, TERMS)).toEqual([]);
@@ -419,11 +421,15 @@ test('TC-group-buy-order-reconciler-i2-013 안내 문구 복사 이벤트가 꼬
   await expect(ux(denied, K.reminderCopied)).toContainText(
     '복사하지 못했어요. 칸의 글을 길게 눌러 직접 복사해 주세요.',
   );
-  const selection = await ux(denied, K.reminderText).evaluate((el) => {
-    const area = el as HTMLTextAreaElement;
-    return { start: area.selectionStart, end: area.selectionEnd, length: area.value.length };
-  });
-  expect([selection.start, selection.end]).toEqual([0, selection.length]);
+  // 문구와 글 선택의 순서를 명세가 정하지 않아 선택이 끝날 때까지 기다린다.
+  await expect
+    .poll(() =>
+      ux(denied, K.reminderText).evaluate((el) => {
+        const area = el as HTMLTextAreaElement;
+        return area.selectionStart === 0 && area.selectionEnd === area.value.length && area.value.length > 0;
+      }),
+    )
+    .toBe(true);
   expect(await dataLayerEvents(denied, 'reminder_copy')).toEqual([]);
 });
 

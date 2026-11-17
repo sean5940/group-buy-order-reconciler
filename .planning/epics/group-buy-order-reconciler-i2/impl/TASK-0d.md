@@ -184,7 +184,17 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 비어 있다는 것 자�
 
 ## 7. 리뷰 결과
 
-(batch 리뷰 뒤 채운다)
+독립 리뷰(code-reviewer, base `origin/epic/group-buy-order-reconciler-i2`)는 차단 0건, 권고 3건, 참고 4건을 냈다. 권고 3건은 이 PR 에서 고쳤다.
+
+| 등급 | 자리 | 지적 | 처리 |
+|---|---|---|---|
+| 권고 | `i2-ledger.spec.ts` TC-004 쿠팡환불 행 | 행을 못 찾아도 `suggest_list` 개수 0 이라 빈 단언이 된다 | 행에 「7,000원」 이 있는지 먼저 단언하게 고침 |
+| 권고 | `i2-analytics.spec.ts` TC-013 복사 거부 | 문구가 보인 직후 선택 범위를 한 번만 읽어 순서 경쟁 위험 | `expect.poll` 로 선택이 끝날 때까지 기다리게 고침 |
+| 권고 | `i2-analytics.spec.ts` TC-008 단계 ⑤ | 둘째 `reminder_copy` 가 모이기 전에 이벤트를 읽음 | `reminder_copy` 두 건을 poll 로 기다린 뒤 읽게 고침 |
+| 참고 | TC-010 페이지 1·TC-014 가·TC-015 | 「정확히 한 번」 을 poll 의 `toEqual` 한 번으로 봄 | 다음 PR 몫으로 둠 |
+| 참고 | `support.ts` `SITE_ORIGIN`·`freshContext` | config 값과 같은 값을 따로 적음 | 지금은 같음, 그대로 둠 |
+| 참고 | TC-014 | 단언 실패 시 컨텍스트를 닫지 않음 | 다른 TC 영향 없음, 그대로 둠 |
+| 참고 | 1차 TC-007 허용 값 표 교체 | 판정 요약의 판단이 맞다고 확인 | 변경 없음 |
 
 ## N. Notes
 
