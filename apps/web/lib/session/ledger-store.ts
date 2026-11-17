@@ -2,7 +2,7 @@
 // 가격 안내에 다녀와도 같은 탭이면 결과가 그대로이고, 새로고침하거나 탭을 닫으면 사라진다.
 import { useSyncExternalStore } from 'react';
 
-import { initialLedgerState, type LedgerState } from '@/components/ledger/ledger-state';
+import { initialLedgerState, type LedgerState } from './ledger-state';
 
 export type { LedgerState };
 

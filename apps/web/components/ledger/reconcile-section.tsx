@@ -21,7 +21,7 @@ import {
   unlinkDeposits,
   type LinkCandidate,
   type ResultGroup,
-} from './ledger-state';
+} from '@/lib/session/ledger-state';
 import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 import { LinkPicker } from './link-picker';
 

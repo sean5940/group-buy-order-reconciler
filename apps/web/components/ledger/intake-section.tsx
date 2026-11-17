@@ -30,7 +30,7 @@ import {
   type LedgerState,
   type OrderSource,
   type ProcessOutcome,
-} from './ledger-state';
+} from '@/lib/session/ledger-state';
 
 const FORMAT_ERROR =
   '읽을 수 없는 파일이에요. 카카오톡 대화 내보내기 가운데 모바일 txt(한국어·영어), PC txt(한국어·영어), PC csv 만 읽을 수 있어요.';

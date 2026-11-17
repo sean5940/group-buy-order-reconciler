@@ -28,7 +28,7 @@ import {
   type BankError,
   type BankState,
   type LedgerState,
-} from './ledger-state';
+} from '@/lib/session/ledger-state';
 import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
 // UX-i2-01 bankerror 문구 넷.
