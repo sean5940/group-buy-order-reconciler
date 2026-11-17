@@ -280,7 +280,7 @@ test('TC-group-buy-order-reconciler-i2-011 입금 대조·거래내역 실패·�
   await expect(ux(page, K.bankError)).toContainText(PASTE_ERROR);
   await expect
     .poll(() => dataLayerEvents(page, 'bank_parse_failed'))
-    .toEqual([evt('bank_parse_failed', { bank_format: 'paste' })]);
+    .toEqual([evt('bank_parse_failed', { bank_format: 'paste', reason: 'no_table' })]);
 
   // 열 제목 줄이 없는 xlsx.
   await expect(ux(page, K.bankFile)).toBeVisible();
@@ -288,8 +288,8 @@ test('TC-group-buy-order-reconciler-i2-011 입금 대조·거래내역 실패·�
   await expect
     .poll(() => dataLayerEvents(page, 'bank_parse_failed'))
     .toEqual([
-      evt('bank_parse_failed', { bank_format: 'paste' }),
-      evt('bank_parse_failed', { bank_format: 'xlsx' }),
+      evt('bank_parse_failed', { bank_format: 'paste', reason: 'no_table' }),
+      evt('bank_parse_failed', { bank_format: 'xlsx', reason: 'no_header' }),
     ]);
 
   // 거래내역이 아닌 txt(Playwright 는 accept 를 거치지 않는다).
@@ -298,9 +298,9 @@ test('TC-group-buy-order-reconciler-i2-011 입금 대조·거래내역 실패·�
   await expect
     .poll(() => dataLayerEvents(page, 'bank_parse_failed'))
     .toEqual([
-      evt('bank_parse_failed', { bank_format: 'paste' }),
-      evt('bank_parse_failed', { bank_format: 'xlsx' }),
-      evt('bank_parse_failed', { bank_format: 'unknown' }),
+      evt('bank_parse_failed', { bank_format: 'paste', reason: 'no_table' }),
+      evt('bank_parse_failed', { bank_format: 'xlsx', reason: 'no_header' }),
+      evt('bank_parse_failed', { bank_format: 'unknown', reason: 'extension' }),
     ]);
 
   // xls 로 대조한다.
@@ -310,7 +310,7 @@ test('TC-group-buy-order-reconciler-i2-011 입금 대조·거래내역 실패·�
   await chooseBankColumns(page);
   await expect(ux(page, K.reconcileButton)).toBeVisible();
   await ux(page, K.reconcileButton).click();
-  const complete = [evt('reconcile_complete', { bank_format: 'xls', unmatched_bucket: '1-3', unpaid_bucket: '1-3' })];
+  const complete = [evt('reconcile_complete', { bank_format: 'xls', bank_preset: 'kb', unmatched_bucket: '1-3', unpaid_bucket: '1-3' })];
   const shown = [evt('reminder_shown', { unpaid_bucket: '1-3' })];
   await expect.poll(() => dataLayerEvents(page, 'reconcile_complete')).toEqual(complete);
   await expect.poll(() => dataLayerEvents(page, 'reminder_shown')).toEqual(shown);
@@ -350,7 +350,9 @@ test('TC-group-buy-order-reconciler-i2-012 유사 이름 제안 노출과 받아
   await expect.poll(() => dataLayerEvents(page, 'name_suggest_shown')).toEqual(shown);
   await expect
     .poll(() => dataLayerEvents(page, 'reconcile_complete'))
-    .toEqual([evt('reconcile_complete', { bank_format: 'csv', unmatched_bucket: '4-10', unpaid_bucket: '4-10' })]);
+    .toEqual([
+      evt('reconcile_complete', { bank_format: 'csv', bank_preset: 'kb', unmatched_bucket: '4-10', unpaid_bucket: '4-10' }),
+    ]);
 
   // 동작 나: 이하눌 행의 제안을 받아들인다.
   const hanul = unmatchedRow(page, '이하눌', HANUL_OTHERS);

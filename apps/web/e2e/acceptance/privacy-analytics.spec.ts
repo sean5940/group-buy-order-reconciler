@@ -121,11 +121,11 @@ test('TC-group-buy-order-reconciler-010 입금 대조와 거래내역 실패 이
   );
   await expect
     .poll(() => dataLayerEvents(page, 'bank_parse_failed'))
-    .toEqual([{ name: 'bank_parse_failed', params: { bank_format: 'paste' } }]);
+    .toEqual([{ name: 'bank_parse_failed', params: { bank_format: 'paste', reason: 'no_table' } }]);
 
   await reconcileWith(page, 'bank.csv');
   const expected = [
-    { name: 'reconcile_complete', params: { bank_format: 'csv', unmatched_bucket: '1-3', unpaid_bucket: '1-3' } },
+    { name: 'reconcile_complete', params: { bank_format: 'csv', bank_preset: 'kb', unmatched_bucket: '1-3', unpaid_bucket: '1-3' } },
   ];
   await expect.poll(() => dataLayerEvents(page, 'reconcile_complete')).toEqual(expected);
 
