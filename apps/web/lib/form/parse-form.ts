@@ -48,15 +48,12 @@ export function guessOrderColumns(
   return picked;
 }
 
-/** 스텁: 이름 열을 바꾼 뒤 주문 열을 다시 고르는 몸은 TASK-1 이 채운다. 지금은 지금 고른 열을 그대로 돌려준다. */
+/** 상품표 글이 바뀌었을 때 주문 열을 다시 고른다. 주최자가 체크 칸을 바꿨으면 지금 열을 그대로 둔다. */
 export function repickOrderColumns(
   columns: readonly string[],
   products: readonly ProductRow[],
   nameColumn: number | null,
   current: { orderColumns: readonly number[]; touched: boolean },
 ): number[] {
-  void columns;
-  void products;
-  void nameColumn;
-  return [...current.orderColumns];
+  return current.touched ? [...current.orderColumns] : guessOrderColumns(columns, products, nameColumn);
 }

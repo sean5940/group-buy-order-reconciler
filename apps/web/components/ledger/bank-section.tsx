@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { track, type AnalyticsEvent } from '@/lib/analytics/events';
-import { BANK_FILE_ACCEPT, bankFormatOf } from '@/lib/bank/bank-format';
+import { BANK_FAIL_MESSAGE, BANK_FILE_ACCEPT, bankFormatOf } from '@/lib/bank/bank-format';
 import { loadWorkbookReader } from '@/lib/sheet/load-sheet-modules';
 import { decodeBankFile } from '@/lib/bank/parse-bank';
 import type { WorkbookResult } from '@/lib/bank/read-workbook';
@@ -19,32 +19,24 @@ import { UX_KEYS } from '@/lib/ux-keys';
 import {
   LOADING_DELAY_MS,
   canReconcile,
+  chooseBankColumn,
   pasteBank,
   readBank,
   readWorkbook,
   rejectBankFile,
   runReconcile,
   shouldReadPaste,
-  type BankError,
   type BankState,
   type LedgerState,
 } from '@/lib/session/ledger-state';
 import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
-// UX-i2-01 bankerror 문구 넷.
-const BANK_ERRORS: Record<BankError['kind'], string> = {
-  no_header: '거래내역에서 열 제목 줄을 찾지 못했어요. CSV, xls, xlsx 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
-  encrypted:
-    '암호가 걸린 파일은 열 수 없어요. 은행 앱에서 암호 없이 다시 받거나 CSV, xls, xlsx 파일이나 복사한 표를 넣어 주세요.',
-  no_table: '거래내역에서 표를 찾지 못했어요. CSV, xls, xlsx 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
-  extension: 'CSV, xls, xlsx 파일만 넣을 수 있어요.',
-};
 const SELECT_CLASS =
   'h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-function applyRead(read: { state: LedgerState; event: AnalyticsEvent | null }): void {
+function applyRead(read: { state: LedgerState; events: AnalyticsEvent[] }): void {
   updateLedgerState(() => read.state);
-  if (read.event) track(read.event);
+  read.events.forEach(track);
 }
 
 // 엑셀 청크를 받지 못하거나 읽다가 예외가 나면 읽지 못한 파일로 친다. 다음 시도는 청크를 다시 받는다.
@@ -109,7 +101,9 @@ function startReconcile(): void {
 }
 
 function chooseColumn(column: 'nameCol' | 'amountCol', index: number): void {
-  updateLedgerState((s) => ({ ...s, bank: { ...s.bank, [column]: index } }));
+  const { state, events } = chooseBankColumn(getLedgerState(), column, index);
+  updateLedgerState(() => state);
+  events.forEach(track);
 }
 
 function ColumnSelect(props: {
@@ -247,7 +241,7 @@ export function BankSection(): JSX.Element {
             if (file) void readBankFile(file);
           }}
         />
-        <div id="bank-file-help">{fileError && <BankErrorText>{BANK_ERRORS[fileError.kind]}</BankErrorText>}</div>
+        <div id="bank-file-help">{fileError && <BankErrorText>{BANK_FAIL_MESSAGE[fileError.kind]}</BankErrorText>}</div>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -265,7 +259,7 @@ export function BankSection(): JSX.Element {
           }}
           onBlur={readPasteOnBlur}
         />
-        <div id="bank-help">{pasteError && <BankErrorText>{BANK_ERRORS[pasteError.kind]}</BankErrorText>}</div>
+        <div id="bank-help">{pasteError && <BankErrorText>{BANK_FAIL_MESSAGE[pasteError.kind]}</BankErrorText>}</div>
       </div>
 
       {bank.loading && (
