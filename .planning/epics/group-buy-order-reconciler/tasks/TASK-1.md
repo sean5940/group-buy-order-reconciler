@@ -13,7 +13,7 @@ owner_function: engineer
 risk: high
 implements: [REQ-group-buy-order-reconciler-001, REQ-group-buy-order-reconciler-002, REQ-group-buy-order-reconciler-003, REQ-group-buy-order-reconciler-004, REQ-group-buy-order-reconciler-005, UX-group-buy-order-reconciler-01]
 decided-by: [ADR-0001, UXDR-0001]
-tested-by: [TC-group-buy-order-reconciler-001, TC-group-buy-order-reconciler-002, TC-group-buy-order-reconciler-003, TC-group-buy-order-reconciler-004, TC-group-buy-order-reconciler-005, TC-group-buy-order-reconciler-006, TC-group-buy-order-reconciler-007, TC-group-buy-order-reconciler-009, TC-group-buy-order-reconciler-010, TC-group-buy-order-reconciler-012]
+tested-by: [TC-group-buy-order-reconciler-001, TC-group-buy-order-reconciler-002, TC-group-buy-order-reconciler-003, TC-group-buy-order-reconciler-004, TC-group-buy-order-reconciler-005, TC-group-buy-order-reconciler-006, TC-group-buy-order-reconciler-007, TC-group-buy-order-reconciler-009, TC-group-buy-order-reconciler-010]
 input-docs:
   - .planning/epics/group-buy-order-reconciler/brief.md
 related:
@@ -50,7 +50,7 @@ superseded-by: null
 
 ## 4. 검증 기준
 
-- [ ] V1: 저장소 루트에서 `npx firebase-tools emulators:exec --only firestore --project demo-gonggu-jangbu "npm --prefix apps/web run test:acceptance"`(CIC-0005 명령) 를 돌린 뒤 `apps/web/playwright-report.json` 에서 TC-001·002·003·004·005·006·007·009·010·012 의 시험이 모두 passed 다(integration 층).
+- [ ] V1: 저장소 루트에서 `npx firebase-tools emulators:exec --only firestore --project demo-gonggu-jangbu "npm --prefix apps/web run test:acceptance"`(CIC-0005 명령) 를 돌린 뒤 `apps/web/playwright-report.json` 에서 TC-001·002·003·004·005·006·007·009·010 의 시험이 모두 passed 다(integration 층). TC-012 는 가격 안내 화면(`pricing_title`, TASK-2 산출)을 단언하므로 TASK-2 V1 이 판정한다.
 - [ ] V2: 단위 시험이 표본 파일로 테스트 계획 1절 기대값을 낸다. `buildOrderSheet(parseKakaoChat(chat-android.txt), products.txt)` 의 주문자·품목 행·합계·옵션별 수량·확인 필요 3건(사유 `unknown_product`·`no_quantity`·`change_or_cancel`)이 1절 표와 같고 `chat-ios.txt` 도 같은 결과다. `reconcile` 결과가 1절 기대 대조 결과와 같다. `orderSheetCsv` 가 `﻿` 로 시작하고 CRLF 이며 TC-004 의 첫 묶음과 글자까지 같다. `decodeBankFile` 이 EUC-KR 바이트를 `bank.csv` 와 같은 글로 읽는다. 명령: `npm --prefix apps/web test -- --reporter=default --reporter=json --outputFile.json=test-report.json` 종료 코드 0.
 - [ ] V3: `npm --prefix apps/web run lint` 와 `npm --prefix apps/web run typecheck` 가 종료 코드 0 이다.
 - [ ] V4: `grep -rnE "\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b" apps/web/lib/chat apps/web/lib/products apps/web/lib/orders apps/web/lib/export apps/web/lib/bank apps/web/lib/reconcile apps/web/components/ledger-tool.tsx apps/web/components/ledger` 결과가 0줄이고, `grep -rnE "localStorage|sessionStorage|indexedDB" apps/web/lib apps/web/components` 결과가 `apps/web/lib/analytics/consent.ts` 줄뿐이다.
@@ -63,4 +63,5 @@ superseded-by: null
 - 화면 문구는 UX-01 「보이는 문구」 표 글자 그대로 쓴다. 금액은 `Intl.NumberFormat('ko-KR')` 뒤에 「원」, 숫자 열은 `tabular-nums`·오른쪽 정렬, 합계 아래 `3px double` 밑줄(DESIGN.md, brief 4.4 사본).
 - `<h1>` 은 페이지 제목 「카톡 공구 주문 정리와 입금 확인」 하나다. TASK-2 의 SEO 검사(`page_h1_not_one`)가 페이지마다 h1 하나를 본다.
 - 이 task 를 끝낼 때 ui-quality 5절 출시 전 확인(375·1280 폭, 다크, 키보드, 동작 줄이기)을 `web_shot.py` 로 찍어 PR 에 붙인다.
+- 2026-11-17 수리: TC-012 를 tested-by 와 V1 에서 TASK-2 로 옮겼다. TC-012 가 가격 안내 제목(`pricing_title`)을 단언해 이 task 범위에서 통과할 수 없었고 TASK-2 는 이 task 에 기대므로 교착이었다(첫 워커가 `needs_human` 으로 멈춤).
 - 남은 위험: `reconcile_complete` 의 `bank_format` 은 입력 종류(`csv_file`·`pasted_table`)다(ADR-0001 N절). 화면 명세의 「은행 형식 이름」 문구와 다르지만 ADR·analytics-spec 이 앞선다.
