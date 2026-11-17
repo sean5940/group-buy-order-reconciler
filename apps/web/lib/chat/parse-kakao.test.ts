@@ -97,3 +97,106 @@ describe('parseKakaoChat', () => {
     expect(android.messages[11].text).toBe('주문할게요\n감귤 3kg 2개');
   });
 });
+
+const FORMAT_SAMPLES = [
+  ['chat-android.txt', 'mobile_txt'],
+  ['i2/chat-pc-ko.txt', 'pc_txt'],
+  ['i2/chat-pc-ko.csv', 'pc_csv'],
+  ['i2/chat-mobile-en.txt', 'en_mobile_txt'],
+  ['i2/chat-pc-en.txt', 'en_pc_txt'],
+] as const;
+
+describe('parseKakaoChat 다섯 형식', () => {
+  it.each(FORMAT_SAMPLES)('%s 는 %s 형식 메시지 12개로 읽는다', (file, format) => {
+    const chat = parseKakaoChat(fixture(file));
+    expect(chat.format).toBe(format);
+    expect(chat.messages).toHaveLength(12);
+  });
+
+  it('다섯 표본은 보낸 사람·시각·본문이 모두 같다', () => {
+    const [android, ...others] = FORMAT_SAMPLES.map(([file]) =>
+      parseKakaoChat(fixture(file)).messages.map(({ sender, sentAt, text }) => ({ sender, sentAt, text })),
+    );
+    for (const messages of others) expect(messages).toEqual(android);
+    expect(android[11]).toEqual({ sender: '최유나', sentAt: '2026-11-14T21:35', text: '주문할게요\n감귤 3kg 2개' });
+  });
+
+  it('PC txt 에서 날짜 줄보다 앞선 메시지는 날짜를 0000-00-00 으로 둔다', () => {
+    const text = [
+      '[김민지] [오후 9:02] 먼저 온 메시지',
+      '--------------- 2026년 11월 14일 토요일 ---------------',
+      '[박서준] [오전 8:05] 날짜 줄 뒤 메시지',
+    ].join('\n');
+    expect(parseKakaoChat(text).messages.map((m) => m.sentAt)).toEqual(['0000-00-00T21:02', '2026-11-14T08:05']);
+  });
+
+  it('PC txt 날짜 줄의 요일이 달력과 달라도 숫자만 읽어 날짜를 정한다', () => {
+    const text = '--------------- 2026년 11월 14일 금요일 ---------------\n[김민지] [오후 9:02] 사과요';
+    expect(parseKakaoChat(text).messages[0].sentAt).toBe('2026-11-14T21:02');
+  });
+
+  it('영어 모바일 txt 는 날짜 네 꼴과 시각 앞 쉼표 유무를 모두 같은 날짜로 읽는다', () => {
+    const text = [
+      'November 14, 2026, 9:14 PM, 가 : 하나',
+      'Nov 14, 2026 9:14 PM, 나 : 둘',
+      '2026. 11. 14., 9:14 PM, 다 : 셋',
+      '11/14/26, 9:14 PM, 라 : 넷',
+    ].join('\n');
+    const chat = parseKakaoChat(text);
+    expect(chat.format).toBe('en_mobile_txt');
+    expect(chat.messages.map((m) => [m.sender, m.sentAt])).toEqual([
+      ['가', '2026-11-14T21:14'],
+      ['나', '2026-11-14T21:14'],
+      ['다', '2026-11-14T21:14'],
+      ['라', '2026-11-14T21:14'],
+    ]);
+  });
+
+  it('영어 모바일 txt 의 12:05 AM 은 0시, 12:05 PM 은 12시, 1:07 PM 은 13시로 읽는다', () => {
+    const text = [
+      'November 14, 2026, 12:05 AM, 가 : 하나',
+      'November 14, 2026, 12:05 PM, 나 : 둘',
+      'November 14, 2026, 1:07 PM, 다 : 셋',
+    ].join('\n');
+    expect(parseKakaoChat(text).messages.map((m) => m.sentAt)).toEqual([
+      '2026-11-14T00:05',
+      '2026-11-14T12:05',
+      '2026-11-14T13:07',
+    ]);
+  });
+
+  it('영어 모바일 txt 의 요일 붙은 날짜 머리 줄은 앞 메시지 본문에 잇지 않는다', () => {
+    const text = [
+      'November 14, 2026, 9:00 PM, 가 : 주문요',
+      'Sunday, November 15, 2026',
+      'November 15, 2026, 8:00 AM, 나 : 또 주문요',
+    ].join('\n');
+    expect(parseKakaoChat(text).messages.map((m) => m.text)).toEqual(['주문요', '또 주문요']);
+  });
+
+  it.each(['DATE,USER,MESSAGE', '날짜,이름,메시지'])('PC csv 열 제목이 %s 여도 날짜·보낸 사람·본문 열을 찾는다', (header) => {
+    const chat = parseKakaoChat(`${header}\n2026-11-14 21:02:00,김민지,사과요`);
+    expect(chat).toEqual({
+      format: 'pc_csv',
+      messages: [{ sender: '김민지', sentAt: '2026-11-14T21:02', text: '사과요', line: 2 }],
+    });
+  });
+
+  it('메시지를 더 많이 읽은 문법의 형식과 메시지로 정한다', () => {
+    const text = [
+      '2026년 11월 14일 오후 9:14, 김민지 : 사과요',
+      'November 14, 2026, 9:15 PM, 박서준 : 홍로요',
+      'November 14, 2026, 9:16 PM, 이하늘 : 배요',
+    ].join('\n');
+    const chat = parseKakaoChat(text);
+    expect(chat.format).toBe('en_mobile_txt');
+    expect(chat.messages.map((m) => m.sender)).toEqual(['박서준', '이하늘']);
+  });
+
+  it('두 문법이 메시지를 같은 수로 읽으면 앞선 형식인 모바일 txt 로 정한다', () => {
+    const text = ['2026년 11월 14일 오후 9:14, 김민지 : 사과요', 'November 14, 2026, 9:15 PM, 박서준 : 홍로요'].join('\n');
+    const chat = parseKakaoChat(text);
+    expect(chat.format).toBe('mobile_txt');
+    expect(chat.messages.map((m) => m.sender)).toEqual(['김민지']);
+  });
+});

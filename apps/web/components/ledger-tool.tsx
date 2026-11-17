@@ -8,7 +8,6 @@ import { BankSection } from '@/components/ledger/bank-section';
 import { FaqSection } from '@/components/ledger/faq-section';
 import { IntakeSection } from '@/components/ledger/intake-section';
 import { pressWordmark, shouldConfirmLeave } from '@/components/ledger/ledger-state';
-import { updateLedgerState, useLedgerState } from '@/components/ledger/ledger-store';
 import { LimitNotice } from '@/components/ledger/limit-notice';
 import { NeedsCheckSection } from '@/components/ledger/needs-check-section';
 import { OrderSection } from '@/components/ledger/order-section';
@@ -16,6 +15,7 @@ import { ReconcileSection } from '@/components/ledger/reconcile-section';
 import { ReminderSection } from '@/components/ledger/reminder-section';
 import { SummaryBar } from '@/components/ledger/summary-bar';
 import { prefetchWorkbookReader } from '@/lib/bank/load-workbook-reader';
+import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 const FOCUS_RING = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -65,7 +65,7 @@ export function LedgerTool(): JSX.Element {
         <div className="flex flex-col gap-2">
           <h1 className="text-[1.375rem] leading-snug font-extrabold">카톡 공구 주문 정리와 입금 확인</h1>
           <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201EmptyGuide}>
-            카카오톡 대화 내보내기 txt 와 상품표를 넣으면 사람별 주문표가 나와요.
+            카카오톡 대화 내보내기나 폼 응답 CSV 와 상품표를 넣으면 사람별 주문표가 나와요.
           </p>
           <p
             data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201PrivacyNote}
@@ -76,7 +76,7 @@ export function LedgerTool(): JSX.Element {
           </p>
         </div>
         {resultSheet ? <SummaryBar /> : <IntakeSection />}
-        <LimitNotice />
+        {resultSheet && <LimitNotice sheet={resultSheet} />}
         {resultSheet && <OrderSection sheet={resultSheet} />}
         {state.sheet && <NeedsCheckSection items={state.sheet.needsCheck} />}
         {resultSheet && <BankSection />}

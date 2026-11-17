@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore, type DragEvent, type JSX } from 'react';
-import { FileText, TriangleExclamationPoint } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type JSX } from 'react';
+import { FileText, Lock, TriangleExclamationPoint } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { track } from '@/lib/analytics/events';
+import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
+import { decodeText } from '@/lib/text/decode';
 import { UX_KEYS } from '@/lib/ux-keys';
 import { cn } from '@/lib/utils';
 
@@ -14,20 +16,36 @@ import {
   LOADING_DELAY_MS,
   applyOutcome,
   canProcess,
-  chatSourceName,
+  chooseNameColumn,
+  chooseSource,
+  inputSourceName,
   loadingVisible,
   pasteChat,
   pickChatFile,
+  pickFormFile,
   processChat,
+  processForm,
+  toggleOrderColumn,
+  type FormState,
+  type LedgerState,
+  type OrderSource,
+  type ProcessOutcome,
 } from './ledger-state';
-import { getLedgerState, updateLedgerState, useLedgerState } from './ledger-store';
 
-const FORMAT_ERROR = '읽을 수 없는 파일이에요. 카카오톡 모바일 대화 내보내기 txt(Android·iOS, 한국어 설정)만 읽을 수 있어요.';
+const FORMAT_ERROR =
+  '읽을 수 없는 파일이에요. 카카오톡 대화 내보내기 가운데 모바일 txt(한국어·영어), PC txt(한국어·영어), PC csv 만 읽을 수 있어요.';
 const EXPORT_STEPS = [
-  '공구 단톡방에서 오른쪽 위 메뉴를 엽니다',
-  '설정에서 대화 내용 내보내기를 고릅니다',
-  '텍스트만 보내기로 받은 txt 를 여기에 넣습니다',
+  '모바일은 단톡방 오른쪽 위 메뉴의 설정에서 대화 내용 내보내기를 고릅니다',
+  'PC 는 단톡방 메뉴에서 대화 내보내기를 골라 txt 나 csv 로 저장합니다',
+  '받은 파일을 그대로 여기에 넣습니다',
 ];
+const FORM_ERROR = '폼 응답 CSV 에서 열 제목 줄을 찾지 못했어요. 첫 줄이 질문 제목인 CSV 를 넣어 주세요.';
+const SOURCES: { value: OrderSource; label: string; uxKey: string }[] = [
+  { value: 'chat', label: '카톡 대화', uxKey: UX_KEYS.groupBuyOrderReconcilerI201SourceChat },
+  { value: 'form', label: '폼 응답 CSV', uxKey: UX_KEYS.groupBuyOrderReconcilerI201SourceForm },
+];
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const SELECT_CLASS = `h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none ${FOCUS_RING}`;
 
 function subscribeNothing(): () => void {
   return () => {};
@@ -42,6 +60,19 @@ function useHydrated(): boolean {
   );
 }
 
+async function processInput(state: LedgerState): Promise<ProcessOutcome> {
+  const { table, nameColumn, orderColumns } = state.form;
+  // 폼이면 canProcess 를 거쳐 왔으니 표와 이름 열이 있다.
+  if (state.source === 'form' && table !== null && nameColumn !== null) {
+    return processForm(table, { nameColumn, orderColumns }, state.productText);
+  }
+  // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 글로 넘겨 형식 오류로 끝낸다.
+  const chatText = state.chatFile
+    ? await state.chatFile.arrayBuffer().then(decodeText, () => '')
+    : state.chatPaste;
+  return processChat(chatText, state.productText);
+}
+
 async function startProcessing(): Promise<void> {
   const state = getLedgerState();
   if (!canProcess(state) || state.processing) return;
@@ -52,16 +83,22 @@ async function startProcessing(): Promise<void> {
       updateLedgerState((s) => ({ ...s, loading: true }));
     }
   }, LOADING_DELAY_MS);
-  // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 글로 넘겨 형식 오류로 끝낸다.
-  const chatText = state.chatFile ? await state.chatFile.text().catch(() => '') : state.chatPaste;
-  const outcome = processChat(chatText, state.productText);
+  const outcome = await processInput(state);
   window.clearTimeout(timer);
   updateLedgerState((s) => ({
-    ...applyOutcome(s, outcome, chatSourceName(state)),
+    ...applyOutcome(s, outcome, inputSourceName(state)),
     processing: false,
     loading: false,
   }));
-  if (outcome.kind !== 'product_error') track(outcome.event);
+  if (outcome.kind !== 'product_error') outcome.events.forEach(track);
+}
+
+// 폼 응답 파일은 고르는 순간 읽어 열 고르기를 보인다. 열 제목 줄이 없으면 이때 이벤트를 보낸다.
+async function readFormFile(file: File): Promise<void> {
+  const text = decodeText(await file.arrayBuffer().catch(() => new ArrayBuffer(0)));
+  const { state, events } = pickFormFile(getLedgerState(), file.name, text);
+  updateLedgerState(() => state);
+  events.forEach(track);
 }
 
 function ErrorText(props: { children: string; ux?: string; alert?: boolean }): JSX.Element {
@@ -77,14 +114,16 @@ function ErrorText(props: { children: string; ux?: string; alert?: boolean }): J
   );
 }
 
-function LoadingBlock(props: { sourceName: string }): JSX.Element {
+function LoadingBlock(props: { sourceName: string; source: OrderSource }): JSX.Element {
+  const form = props.source === 'form';
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        넣은 대화 <span className="font-semibold text-foreground">{props.sourceName}</span>
+        {form ? '넣은 폼 응답' : '넣은 대화'}{' '}
+        <span className="font-semibold text-foreground">{props.sourceName}</span>
       </p>
       <p role="status" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LoadingStatus} className="font-semibold">
-        대화를 읽는 중이에요
+        {form ? '폼 응답을 읽는 중이에요' : '대화를 읽는 중이에요'}
       </p>
       <div className="h-1 overflow-hidden rounded-full bg-muted">
         <div className="h-full w-1/3 rounded-full bg-primary motion-safe:animate-pulse" />
@@ -99,19 +138,53 @@ function LoadingBlock(props: { sourceName: string }): JSX.Element {
   );
 }
 
-export function IntakeSection(): JSX.Element {
-  const state = useLedgerState();
-  // 하이드레이션 전에는 누름 처리기가 없어 파일 선택 창이 안 열린다. 그동안 버튼을 막아 둔다.
-  const hydrated = useHydrated();
+function SourceRadios(props: { source: OrderSource }): JSX.Element {
+  return (
+    <fieldset data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201OrderSource}>
+      <legend data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201OrderSourceTitle} className="mb-2 text-sm font-semibold">
+        주문을 받은 곳
+      </legend>
+      <div className="grid grid-cols-2 gap-2">
+        {SOURCES.map((option) => {
+          const checked = props.source === option.value;
+          return (
+            <label
+              key={option.value}
+              data-ux-key={option.uxKey}
+              className={cn(
+                'flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-3',
+                checked && 'border-2 border-primary font-bold',
+              )}
+            >
+              <input
+                type="radio"
+                name="order-source"
+                value={option.value}
+                checked={checked}
+                className={cn('size-4 shrink-0 accent-primary', FOCUS_RING)}
+                onChange={() => updateLedgerState((s) => chooseSource(s, option.value))}
+              />
+              {option.label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function ChatInput(props: { state: LedgerState; hydrated: boolean }): JSX.Element {
+  const { state, hydrated } = props;
+  const { error } = state;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatButtonRef = useRef<HTMLButtonElement>(null);
-  const { error } = state;
-  const noOrders = state.sheet !== null && state.sheet.orderers.length === 0;
+  // 처음 그릴 때의 요청 번호. 받은 곳을 바꿨다 돌아와 다시 그릴 때는 포커스를 옮기지 않는다.
+  const [mountedRequest] = useState(state.chatFocusRequest);
 
   // 형식 오류가 날 때마다 「대화 파일 고르기」 로 포커스를 옮긴다.
   useEffect(() => {
-    if (state.chatFocusRequest > 0) chatButtonRef.current?.focus();
-  }, [state.chatFocusRequest]);
+    if (state.chatFocusRequest > mountedRequest) chatButtonRef.current?.focus();
+  }, [state.chatFocusRequest, mountedRequest]);
 
   function onFiles(files: FileList | null): void {
     const file = files?.[0];
@@ -124,11 +197,7 @@ export function IntakeSection(): JSX.Element {
   }
 
   return (
-    <section aria-labelledby="intake-title" className="flex flex-col gap-4 rounded-xl border bg-card p-4">
-      <h2 id="intake-title" className="text-lg font-bold">
-        1. 대화와 상품표 넣기
-      </h2>
-
+    <>
       <div className="flex flex-col gap-2" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
         <span id="chat-file-label" className="text-sm font-semibold">
           대화 파일
@@ -152,7 +221,7 @@ export function IntakeSection(): JSX.Element {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".txt,text/plain"
+          accept=".txt,.csv"
           hidden
           aria-labelledby="chat-file-label"
           onChange={(event) => {
@@ -166,9 +235,9 @@ export function IntakeSection(): JSX.Element {
               {FORMAT_ERROR}
             </ErrorText>
           ) : error?.kind === 'file_type' ? (
-            <ErrorText alert>txt 파일만 넣을 수 있어요.</ErrorText>
+            <ErrorText alert>txt 나 csv 파일만 넣을 수 있어요.</ErrorText>
           ) : (
-            <p className="text-sm text-muted-foreground">대화방 메뉴의 대화 내보내기로 받은 txt 파일</p>
+            <p className="text-sm text-muted-foreground">카카오톡 모바일·PC 대화 내보내기 txt·csv(한국어·영어 설정)</p>
           )}
         </div>
         {error?.kind === 'format' && (
@@ -188,7 +257,7 @@ export function IntakeSection(): JSX.Element {
         <Textarea
           id="chat-paste"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ChatPaste}
-          placeholder="내보낸 txt 내용을 그대로 붙여 넣기"
+          placeholder="내보낸 대화 내용을 그대로 붙여 넣기"
           value={state.chatPaste}
           onChange={(event) => {
             const text = event.target.value;
@@ -196,6 +265,163 @@ export function IntakeSection(): JSX.Element {
           }}
         />
       </div>
+    </>
+  );
+}
+
+// 열 고르기에는 열 제목만 그린다. 어느 열의 칸 값도 화면에 내지 않는다(REQ-002).
+function FormColumns(props: { form: FormState; columns: string[] }): JSX.Element {
+  const { form, columns } = props;
+  return (
+    <>
+      <div data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormNameColumn} className="flex flex-col gap-2">
+        <Label htmlFor="form-name-column" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormNameColumnLabel}>
+          주문자 이름 열
+        </Label>
+        <select
+          id="form-name-column"
+          className={SELECT_CLASS}
+          value={form.nameColumn ?? ''}
+          onChange={(event) => {
+            const index = Number(event.target.value);
+            updateLedgerState((s) => chooseNameColumn(s, index));
+          }}
+        >
+          {form.nameColumn === null && (
+            <option value="" disabled>
+              열을 고르세요
+            </option>
+          )}
+          {columns.map((column, index) => (
+            <option key={index} value={index}>
+              {column}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <fieldset data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormOrderColumns} className="flex flex-col gap-2">
+        <legend data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormOrderColumnsTitle} className="text-sm font-semibold">
+          주문 열(하나 이상)
+        </legend>
+        <p className="text-sm text-muted-foreground">
+          열 제목이 상품표의 상품명과 같으면 칸의 숫자를 수량으로 읽어요. 다른 열은 칸의 글을 주문 메시지처럼 읽어요.
+        </p>
+        <ul className="flex flex-col">
+          {columns.map((column, index) =>
+            index === form.nameColumn ? null : (
+              <li key={index}>
+                <label className="flex min-h-12 cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={form.orderColumns.includes(index)}
+                    className={cn('size-5 shrink-0 accent-primary', FOCUS_RING)}
+                    onChange={() => updateLedgerState((s) => toggleOrderColumn(s, index))}
+                  />
+                  {column}
+                </label>
+              </li>
+            ),
+          )}
+        </ul>
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+          고르지 않은 열의 값은 화면에 보이지 않아요.
+        </p>
+      </fieldset>
+    </>
+  );
+}
+
+function FormInput(props: { form: FormState; hydrated: boolean }): JSX.Element {
+  const { form, hydrated } = props;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  function onFiles(files: FileList | null): void {
+    const file = files?.[0];
+    if (file) void readFormFile(file);
+  }
+
+  function onDrop(event: DragEvent<HTMLDivElement>): void {
+    event.preventDefault();
+    onFiles(event.dataTransfer.files);
+  }
+
+  return (
+    <>
+      <div className="flex flex-col gap-2" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
+        <span id="form-file-label" className="text-sm font-semibold">
+          폼 응답 파일
+        </span>
+        {/* 파일을 넣기 전에는 버튼이 꽉 찬 너비다. 넣은 뒤에는 왼쪽에 파일 이름과 응답·열 수가 붙는다. */}
+        <div className={cn('flex gap-3', form.table ? 'items-center justify-between' : 'flex-col')}>
+          {form.table && (
+            <div className="min-w-0">
+              <p className="break-all font-semibold">{form.fileName}</p>
+              <p className="text-sm text-muted-foreground">
+                {`응답 ${form.table.rows.length}개, 열 ${form.table.columns.length}개`}
+              </p>
+            </div>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            aria-describedby={form.table ? undefined : 'form-file-help'}
+            disabled={!hydrated}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormFile}
+            className={cn(form.error && 'border-2 border-status-unpaid')}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <FileText aria-hidden />
+            폼 응답 CSV 고르기
+          </Button>
+        </div>
+        {!form.table && (
+          <div id="form-file-help">
+            {form.error ? (
+              <ErrorText alert>{FORM_ERROR}</ErrorText>
+            ) : (
+              <p className="text-sm text-muted-foreground">구글폼 등에서 내려받은 응답 CSV(첫 줄이 질문 제목)</p>
+            )}
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv"
+          hidden
+          aria-labelledby="form-file-label"
+          onChange={(event) => {
+            onFiles(event.target.files);
+            event.target.value = '';
+          }}
+        />
+      </div>
+      {form.table && <FormColumns form={form} columns={form.table.columns} />}
+    </>
+  );
+}
+
+export function IntakeSection(): JSX.Element {
+  const state = useLedgerState();
+  // 하이드레이션 전에는 누름 처리기가 없어 파일 선택 창이 안 열린다. 그동안 버튼을 막아 둔다.
+  const hydrated = useHydrated();
+  const { error } = state;
+  const noOrders = state.sheet !== null && state.sheet.orderers.length === 0;
+
+  return (
+    <section aria-labelledby="intake-title" className="flex flex-col gap-4 rounded-xl border bg-card p-4">
+      <h2 id="intake-title" className="text-lg font-bold">
+        1. 주문과 상품표 넣기
+      </h2>
+
+      <SourceRadios source={state.source} />
+
+      {state.source === 'form' ? (
+        <FormInput form={state.form} hydrated={hydrated} />
+      ) : (
+        <ChatInput state={state} hydrated={hydrated} />
+      )}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="product-table">상품표</Label>
@@ -224,7 +450,9 @@ export function IntakeSection(): JSX.Element {
 
       {noOrders && (
         <p role="status" className="font-semibold">
-          주문으로 읽은 메시지가 없어요. 상품표의 상품명이 대화에 나온 이름과 같은지 확인해 주세요.
+          {state.sheetOrigin?.kind === 'form'
+            ? '주문으로 읽은 응답이 없어요. 주문 열과 상품표의 상품명을 확인해 주세요.'
+            : '주문으로 읽은 메시지가 없어요. 상품표의 상품명이 대화에 나온 이름과 같은지 확인해 주세요.'}
         </p>
       )}
 
@@ -238,7 +466,7 @@ export function IntakeSection(): JSX.Element {
         주문표 만들기
       </Button>
 
-      {state.loading && <LoadingBlock sourceName={chatSourceName(state)} />}
+      {state.loading && <LoadingBlock sourceName={inputSourceName(state)} source={state.source} />}
     </section>
   );
 }

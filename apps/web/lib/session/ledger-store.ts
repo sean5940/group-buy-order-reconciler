@@ -1,12 +1,40 @@
-// ADR-0002 6절 스텁. 몸은 TASK-1/TASK-2 가 채운다. 모듈 범위 메모리만 쓴다.
+// ADR-0002 6절. 정리 도구 화면 상태를 컴포넌트 밖 모듈 메모리에 둔다.
+// 가격 안내에 다녀와도 같은 탭이면 결과가 그대로이고, 새로고침하거나 탭을 닫으면 사라진다.
+import { useSyncExternalStore } from 'react';
 
-/** 입력·주문표·거래내역·잇기·안내 문구·꼬리말·한도 진입 표지. 칸은 TASK-1/TASK-2 가 더한다. */
-export type LedgerState = Record<string, never>;
+import { initialLedgerState, type LedgerState } from '@/components/ledger/ledger-state';
 
-const INITIAL_STATE: LedgerState = {};
+export type { LedgerState };
 
-export function useLedgerStore(): [LedgerState, (update: (prev: LedgerState) => LedgerState) => void] {
-  return [INITIAL_STATE, () => {}];
+let current: LedgerState = initialLedgerState;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
-export function resetLedgerStore(): void {}
+function serverSnapshot(): LedgerState {
+  return initialLedgerState;
+}
+
+export function getLedgerState(): LedgerState {
+  return current;
+}
+
+export function updateLedgerState(change: (state: LedgerState) => LedgerState): void {
+  current = change(current);
+  listeners.forEach((listener) => listener());
+}
+
+export function useLedgerState(): LedgerState {
+  return useSyncExternalStore(subscribe, getLedgerState, serverSnapshot);
+}
+
+export function useLedgerStore(): [LedgerState, (update: (prev: LedgerState) => LedgerState) => void] {
+  return [useLedgerState(), updateLedgerState];
+}
+
+export function resetLedgerStore(): void {
+  updateLedgerState(() => initialLedgerState);
+}

@@ -7,7 +7,7 @@ import { UX_KEYS } from '@/lib/ux-keys';
 
 import { formatWon } from './format';
 import { chooseLinkTarget, linkDeposit, togglePicker, type LinkCandidate } from './ledger-state';
-import { updateLedgerState, useLedgerState } from './ledger-store';
+import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
 // 주인 없는 입금 행 아래에 펼치는 고르기(UXDR-0001: 모달 대신 펼침). 후보는 미입금·금액 불일치 주문자다.
 export function LinkPicker(props: { depositId: string; candidates: LinkCandidate[] }): JSX.Element {
