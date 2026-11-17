@@ -36,29 +36,29 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     label: '주인 없는 입금',
     unit: '건',
     Icon: CircleQuestionMark,
-    groupKey: UX_KEYS.groupBuyOrderReconciler01UnmatchedGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconciler01UnmatchedTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI201UnmatchedGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI201UnmatchedTitle,
   },
   mismatch: {
     label: '금액 불일치',
     unit: '명',
     Icon: EqualNot,
-    groupKey: UX_KEYS.groupBuyOrderReconciler01MismatchGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconciler01MismatchTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI201MismatchGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI201MismatchTitle,
   },
   unpaid: {
     label: '미입금',
     unit: '명',
     Icon: Circle,
-    groupKey: UX_KEYS.groupBuyOrderReconciler01UnpaidGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconciler01UnpaidTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI201UnpaidGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI201UnpaidTitle,
   },
   paid: {
     label: '입금 완료',
     unit: '명',
     Icon: CircleCheck,
-    groupKey: UX_KEYS.groupBuyOrderReconciler01PaidGroup,
-    titleKey: UX_KEYS.groupBuyOrderReconciler01PaidTitle,
+    groupKey: UX_KEYS.groupBuyOrderReconcilerI201PaidGroup,
+    titleKey: UX_KEYS.groupBuyOrderReconcilerI201PaidTitle,
   },
 };
 
@@ -82,7 +82,7 @@ function DepositRow(props: { deposit: Deposit; open: boolean }): JSX.Element {
           variant="outline"
           aria-expanded={open}
           aria-controls={open ? `link-picker-${deposit.id}` : undefined}
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkButton}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkButton}
           onClick={() => updateLedgerState((s) => togglePicker(s, deposit.id))}
         >
           주문자에게 잇기
@@ -196,13 +196,13 @@ export function ReconcileSection(): JSX.Element | null {
     <section
       ref={sectionRef}
       aria-labelledby="reconcile-title"
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01ReconcileSection}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReconcileSection}
       className="flex scroll-mt-18 flex-col gap-4 rounded-xl border bg-card p-4"
     >
       <div className="flex flex-col gap-1">
         <h2
           id="reconcile-title"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01ReconcileTitle}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReconcileTitle}
           className="text-lg font-bold"
         >
           대조 결과

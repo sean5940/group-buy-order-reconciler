@@ -10,6 +10,7 @@ const REASON_LABELS: Record<NeedsCheckReason, string> = {
   unknown_product: '상품표에 없는 상품',
   no_quantity: '수량 없음',
   change_or_cancel: '변경·취소 문장',
+  option_mismatch: '상품표와 다른 옵션',
 };
 
 // 주문표에 넣지 않은 메시지 목록. 0건이면 그리지 않는다.
@@ -20,13 +21,13 @@ export function NeedsCheckSection(props: { items: NeedsCheckItem[] }): JSX.Eleme
   return (
     <section
       aria-labelledby="needs-check-title"
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01NeedsCheckSection}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201NeedsCheckSection}
       className="flex flex-col gap-3 rounded-xl border bg-card p-4"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id="needs-check-title"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01NeedsCheckTitle}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201NeedsCheckTitle}
           className="text-lg font-bold"
         >
           확인 필요

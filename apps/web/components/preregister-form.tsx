@@ -7,7 +7,7 @@ import { Check, TriangleExclamationPoint, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { track } from '@/lib/analytics/events';
+import { track, type PricingTrigger } from '@/lib/analytics/events';
 import { submitPreregistration } from '@/lib/preregister/submit';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -29,8 +29,9 @@ function useHydrated(): boolean {
   );
 }
 
-// ADR-0001 6절 시그니처. UX-02 알림 받기 묶음: 기본·등록하는 중·형식 오류(수신처 실패 포함)·연결 없음·완료.
-export function PreregisterForm(props: { submit?: typeof submitPreregistration }): JSX.Element {
+// ADR-0002 6절 시그니처. UX-02 알림 받기 묶음: 기본·등록하는 중·형식 오류(수신처 실패 포함)·연결 없음·완료.
+// entry 는 가격 안내에 들어온 길이다. 30명 한도 진입일 때 보낼 이벤트는 뒤 구현 task 가 붙인다.
+export function PreregisterForm(props: { submit?: typeof submitPreregistration; entry?: PricingTrigger }): JSX.Element {
   const submit = props.submit ?? submitPreregistration;
   // 하이드레이션 전에 누르면 브라우저 기본 제출로 페이지를 다시 연다. 그동안 버튼을 막아 둔다.
   const hydrated = useHydrated();
@@ -64,7 +65,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration }
   if (stage === 'done') {
     return (
       <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-        <p role="status" data-ux-key={UX_KEYS.groupBuyOrderReconciler02DoneMessage} className="flex items-start gap-2 font-semibold">
+        <p role="status" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202DoneMessage} className="flex items-start gap-2 font-semibold">
           <Check aria-hidden className="mt-0.5 size-5 shrink-0" />
           등록했어요. 구독이 열리면 이 주소로 알려 드릴게요.
         </p>
@@ -97,7 +98,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration }
           readOnly={loading}
           aria-invalid={stage === 'invalid' || undefined}
           aria-describedby="preregister-email-help"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler02EmailInput}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202EmailInput}
           className="read-only:bg-muted"
           onChange={() => setStage(stageAfterEdit)}
         />
@@ -105,7 +106,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration }
           {errorText ? (
             <p
               role="alert"
-              data-ux-key={UX_KEYS.groupBuyOrderReconciler02EmailError}
+              data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202EmailError}
               className="flex items-start gap-2 text-sm text-status-unpaid"
             >
               <TriangleExclamationPoint aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -119,7 +120,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration }
       {stage === 'offline' && (
         <p
           role="status"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler02OfflineMessage}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202OfflineMessage}
           className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm"
         >
           <WifiOff aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -128,7 +129,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration }
       )}
       <Button
         type="submit"
-        data-ux-key={UX_KEYS.groupBuyOrderReconciler02SubmitButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202SubmitButton}
         className="w-full"
         disabled={!hydrated || loading}
       >

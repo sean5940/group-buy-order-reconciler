@@ -161,7 +161,7 @@ describe('거래내역 넣기와 대조', () => {
   it('표를 찾지 못하면 오류를 켜고 넣은 방법이 담긴 bank_parse_failed 를 만든다', () => {
     const { state, event } = readBank(resultState(), '오늘 저녁 입금 확인 부탁', 'pasted_table');
     expect(state.bank.error).toBe(true);
-    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'pasted_table' } });
+    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'paste' } });
   });
 
   it('이미 읽은 붙여 넣은 글은 칸을 벗어나도 다시 읽지 않는다', () => {
@@ -182,7 +182,7 @@ describe('거래내역 넣기와 대조', () => {
     const first = runReconcile(readBank(resultState(), BANK_CSV, 'csv_file').state);
     expect(first.event).toEqual({
       name: 'reconcile_complete',
-      params: { bank_format: 'csv_file', unmatched_bucket: '1-3' },
+      params: { bank_format: 'csv', unmatched_bucket: '1-3', unpaid_bucket: '1-3' },
     });
     expect(reconcileResultOf(first.state)).not.toBeNull();
     expect(runReconcile(first.state).event).toBeNull();

@@ -24,7 +24,7 @@ export function SummaryBar(): JSX.Element | null {
         <Button
           type="button"
           variant="outline"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01ResetButton}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ResetButton}
           onClick={() => updateLedgerState(pressReset)}
         >
           파일 다시 넣기

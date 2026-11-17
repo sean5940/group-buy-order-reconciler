@@ -1,6 +1,21 @@
 // ADR-0001 6절 시그니처. 카카오톡 모바일 내보내기 txt(Android·iOS, 한국어 설정)를 메시지로 읽는다.
 
-export type ChatFormat = 'mobile_txt' | 'unknown';
+export type ChatFormat = 'mobile_txt' | 'pc_txt' | 'pc_csv' | 'en_mobile_txt' | 'en_pc_txt' | 'unknown';
+
+export const CHAT_FORMAT_LABEL: Readonly<Record<Exclude<ChatFormat, 'unknown'>, string>> = {
+  mobile_txt: '모바일 txt',
+  pc_txt: 'PC txt',
+  pc_csv: 'PC csv',
+  en_mobile_txt: '영어 모바일 txt',
+  en_pc_txt: '영어 PC txt',
+};
+
+/** 분석 이벤트에 담는 형식 값. 영어 두 형식은 en_txt 하나로 묶는다. */
+export type ChatFormatParam = 'mobile_txt' | 'pc_txt' | 'pc_csv' | 'en_txt' | 'unknown';
+
+export function chatFormatParam(format: ChatFormat): ChatFormatParam {
+  return format === 'en_mobile_txt' || format === 'en_pc_txt' ? 'en_txt' : format;
+}
 
 export interface ChatMessage {
   sender: string;

@@ -256,14 +256,17 @@ export function canReconcile(bank: BankState): boolean {
   return bank.read !== null && bank.nameCol !== null && bank.amountCol !== null && bank.nameCol !== bank.amountCol;
 }
 
+function firstReconcileEvent(kind: BankInputKind, result: ReconcileResult): AnalyticsEvent {
+  const unpaidCount = result.orderers.filter((orderer) => orderer.status === 'unpaid').length;
+  return reconcileCompleteEvent(kind, result.unmatched.length, unpaidCount);
+}
+
 /** 대조 결과를 만든다. reconcile_complete 는 같은 주문표에서 처음 한 번만 만든다. */
 export function runReconcile(state: LedgerState): { state: LedgerState; event: AnalyticsEvent | null } {
   const { read, nameCol, amountCol, timeCol } = state.bank;
   if (state.sheet === null || read === null || nameCol === null || amountCol === null) return { state, event: null };
   const deposits = toDeposits(read.table, nameCol, amountCol, timeCol);
-  const event = state.reconcileReported
-    ? null
-    : reconcileCompleteEvent(read.kind, reconcile(state.sheet, deposits, state.links).unmatched.length);
+  const event = state.reconcileReported ? null : firstReconcileEvent(read.kind, reconcile(state.sheet, deposits, state.links));
   return {
     state: {
       ...state,
@@ -306,7 +309,7 @@ export interface LinkCandidate {
 /** 손으로 이을 후보는 미입금과 금액 불일치 주문자뿐이다(UXDR-0001). */
 export function linkCandidates(result: ReconcileResult): LinkCandidate[] {
   return result.orderers.flatMap((orderer) => {
-    if (orderer.status === 'paid') return [];
+    if (orderer.status === 'paid' || orderer.status === 'amount_check') return [];
     const amount =
       orderer.status === 'unpaid' ? orderer.orderTotal : Math.abs(orderer.orderTotal - orderer.paidTotal);
     return [{ name: orderer.name, status: orderer.status, amount }];

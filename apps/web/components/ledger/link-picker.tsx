@@ -17,10 +17,10 @@ export function LinkPicker(props: { depositId: string; candidates: LinkCandidate
   return (
     <fieldset
       id={`link-picker-${depositId}`}
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkPicker}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkPicker}
       className="flex flex-col gap-2 rounded-lg border border-input p-3"
     >
-      <legend data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkPickerTitle} className="px-1 font-semibold">
+      <legend data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkPickerTitle} className="px-1 font-semibold">
         누구의 입금인지 고르세요
       </legend>
       {candidates.map((candidate) => (
@@ -48,7 +48,7 @@ export function LinkPicker(props: { depositId: string; candidates: LinkCandidate
         </Button>
         <Button
           type="button"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkConfirm}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkConfirm}
           className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
           disabled={choice === null}
           onClick={() => {
