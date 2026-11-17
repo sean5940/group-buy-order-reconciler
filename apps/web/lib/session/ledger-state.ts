@@ -426,6 +426,7 @@ export function readBank(state: LedgerState, text: string, format: 'csv' | 'past
 const WORKBOOK_ERROR: Record<WorkbookFailReason, BankError['kind']> = {
   no_header: 'no_header',
   encrypted: 'encrypted',
+  no_table: 'no_table',
   unreadable: 'no_table',
 };
 

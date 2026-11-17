@@ -3,7 +3,7 @@ import { read, utils } from 'xlsx';
 
 import type { BankTable } from '@/lib/bank/parse-bank';
 
-export type WorkbookFailReason = 'no_header' | 'encrypted' | 'unreadable';
+export type WorkbookFailReason = 'encrypted' | 'no_header' | 'no_table' | 'unreadable';
 
 export type WorkbookResult = { ok: true; table: BankTable } | { ok: false; reason: WorkbookFailReason };
 
