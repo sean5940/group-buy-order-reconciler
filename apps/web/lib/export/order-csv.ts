@@ -39,6 +39,14 @@ export function orderSheetFileName(today: Date): string {
   return `공구주문표_${today.getFullYear()}${month}${day}.csv`;
 }
 
+/** 스텁: '공구주문표_YYYYMMDD.xlsx' 는 TASK-2 가 채운다. */
+export function orderSheetXlsxFileName(today: Date): string {
+  void today;
+  return '';
+}
+
+export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 /** Blob 을 만들고 a[download] 를 눌러 내려받는다. */
 export function downloadText(content: string, fileName: string, mime: string): void {
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
@@ -50,4 +58,11 @@ export function downloadText(content: string, fileName: string, mime: string): v
   link.remove();
   // 브라우저가 내려받기를 시작할 시간을 주고 주소를 풀어 준다.
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** 스텁: 바이트를 Blob 과 a[download] 로 내려받는 몸은 TASK-2 가 채운다. */
+export function downloadBytes(bytes: Uint8Array, fileName: string, mime: string): void {
+  void bytes;
+  void fileName;
+  void mime;
 }
