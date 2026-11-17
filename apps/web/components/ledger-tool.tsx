@@ -5,6 +5,7 @@ import { useEffect, type JSX } from 'react';
 import { Lock } from 'lucide-react';
 
 import { BankSection } from '@/components/ledger/bank-section';
+import { FaqSection } from '@/components/ledger/faq-section';
 import { IntakeSection } from '@/components/ledger/intake-section';
 import { pressWordmark, shouldConfirmLeave } from '@/components/ledger/ledger-state';
 import { updateLedgerState, useLedgerState } from '@/components/ledger/ledger-store';
@@ -71,6 +72,7 @@ export function LedgerTool(): JSX.Element {
         {state.sheet && <NeedsCheckSection items={state.sheet.needsCheck} />}
         {resultSheet && <BankSection />}
         {resultSheet && <ReconcileSection />}
+        <FaqSection />
       </main>
     </>
   );
