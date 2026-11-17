@@ -6,7 +6,7 @@ import { parseKakaoChat } from '@/lib/chat/parse-kakao';
 import { buildOrderSheet, type OrderSheet } from '@/lib/orders/build-order-sheet';
 import { parseProductTable } from '@/lib/products/parse-product-table';
 
-import { normalizeName, reconcile, type OrdererResult } from './reconcile';
+import { normalizeName, reconcile, reminderTargets, type OrdererResult } from './reconcile';
 
 function fixture(name: string): string {
   return readFileSync(new URL(`../../test/fixtures/${name}`, import.meta.url), 'utf8');
@@ -136,5 +136,32 @@ describe('reconcile', () => {
 
     expect(result.unmatched.map((deposit) => deposit.name)).toEqual(['최유나엄마', '정도윤']);
     expect(resultOf(result.orderers, '최유나').manualDepositIds).toEqual([]);
+  });
+
+  it('합계가 0원인 주문자는 금액 확인 필요이고 이름이 같은 입금은 주인 없는 입금으로 남는다', () => {
+    const result = reconcile(sheetOf(['김민지', 50000], ['이하늘', 0]), [depositOf('d1', '이하늘', 5000)], {});
+
+    expect(resultOf(result.orderers, '이하늘')).toEqual({ name: '이하늘', orderTotal: 0, paidTotal: 0, status: 'amount_check', manualDepositIds: [] });
+    expect(result.unmatched).toEqual([depositOf('d1', '이하늘', 5000)]);
+  });
+
+  it('합계가 0원인 주문자에게 손으로 이은 입금도 주인 없는 입금으로 남는다', () => {
+    const result = reconcile(sheetOf(['김민지', 50000], ['이하늘', 0]), [depositOf('d1', '이하늘엄마', 5000)], { d1: '이하늘' });
+
+    expect(resultOf(result.orderers, '이하늘')).toMatchObject({ paidTotal: 0, status: 'amount_check', manualDepositIds: [] });
+    expect(result.unmatched.map((deposit) => deposit.id)).toEqual(['d1']);
+  });
+});
+
+describe('reminderTargets', () => {
+  it('미입금을 주문표 순서로 앞에 두고 덜 낸 금액 불일치를 뒤에 둔다', () => {
+    const sheet = sheetOf(['박서준', 62000], ['김민지', 111000], ['이하늘', 105000], ['최유나', 30000], ['정도윤', 25000]);
+    const deposits = [depositOf('d1', '박서준', 40000), depositOf('d2', '이하늘', 110000), depositOf('d3', '정도윤', 25000)];
+
+    expect(reminderTargets(reconcile(sheet, deposits, {})).map((orderer) => orderer.name)).toEqual(['김민지', '최유나', '박서준']);
+  });
+
+  it('금액 확인 필요 주문자는 안내 대상이 아니다', () => {
+    expect(reminderTargets(reconcile(sheetOf(['이하늘', 0]), [], {}))).toEqual([]);
   });
 });
