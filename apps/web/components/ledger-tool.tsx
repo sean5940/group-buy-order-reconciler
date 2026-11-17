@@ -13,7 +13,7 @@ import { OrderSection } from '@/components/ledger/order-section';
 import { ReconcileSection } from '@/components/ledger/reconcile-section';
 import { ReminderSection } from '@/components/ledger/reminder-section';
 import { SummaryBar } from '@/components/ledger/summary-bar';
-import { prefetchWorkbookReader } from '@/lib/bank/load-workbook-reader';
+import { prefetchWorkbookReader } from '@/lib/sheet/load-sheet-modules';
 import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 import { UX_KEYS } from '@/lib/ux-keys';
 
