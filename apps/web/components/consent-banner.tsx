@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from 'rea
 
 import { Button } from '@/components/ui/button';
 import { readConsent, writeConsent, type Consent } from '@/lib/analytics/consent';
+import { track } from '@/lib/analytics/events';
 import { GA4_MEASUREMENT_ID, loadGa4 } from '@/lib/analytics/ga4';
+import { footerFirstVisitPending } from '@/lib/analytics/referral';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 // 같은 탭에서 고른 값을 배너에 알리는 구독자 목록이다.
@@ -53,6 +55,10 @@ export function ConsentBanner(): JSX.Element | null {
 
   function choose(value: 'accept' | 'reject'): void {
     writeConsent(value);
+    // 배너가 보이는 동안 consent 는 이 방문을 열 때 읽은 null 이다. 꼬리말 링크로 처음 와서 허용했을 때만 보낸다.
+    if (value === 'accept' && consent !== undefined && footerFirstVisitPending(window.location.search, consent)) {
+      track({ name: 'footer_first_visit', params: {} });
+    }
     setChosen(true);
     listeners.forEach((listener) => listener());
   }

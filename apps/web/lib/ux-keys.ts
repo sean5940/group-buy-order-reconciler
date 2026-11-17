@@ -1,7 +1,6 @@
 // UX Key 레지스트리. 2차 에픽 Key 76개(UX-i2-01 67개·UX-i2-02 9개)가 기준이다.
 // 화면 요소는 2차 Key 값을 data-ux-key 속성에 그대로 단다. 인수 시험이 그 속성으로 요소를 찾는다.
 // 속성 이름은 Key 에서 'ux.' 를 떼고 낙타 표기로 이은 이름이다.
-// 1차 Key 51개는 1차 인수 시험 도우미가 아직 import 해서 남겨 둔다. TASK-0d 가 도우미를 2차 Key 로 바꾸고 TASK-2 가 지운다.
 
 export const UX_KEYS = {
   // UX-i2-01 정리 도구
@@ -83,59 +82,4 @@ export const UX_KEYS = {
   groupBuyOrderReconcilerI202EmailError: 'ux.group_buy_order_reconciler_i2.02.email_error',
   groupBuyOrderReconcilerI202DoneMessage: 'ux.group_buy_order_reconciler_i2.02.done_message',
   groupBuyOrderReconcilerI202OfflineMessage: 'ux.group_buy_order_reconciler_i2.02.offline_message',
-
-  // 1차 UX-01 정리 도구(TASK-2 가 지운다)
-  groupBuyOrderReconciler01PricingLink: 'ux.group_buy_order_reconciler.01.pricing_link',
-  groupBuyOrderReconciler01EmptyGuide: 'ux.group_buy_order_reconciler.01.empty_guide',
-  groupBuyOrderReconciler01PrivacyNote: 'ux.group_buy_order_reconciler.01.privacy_note',
-  groupBuyOrderReconciler01ConsentBanner: 'ux.group_buy_order_reconciler.01.consent_banner',
-  groupBuyOrderReconciler01ConsentText: 'ux.group_buy_order_reconciler.01.consent_text',
-  groupBuyOrderReconciler01ConsentAccept: 'ux.group_buy_order_reconciler.01.consent_accept',
-  groupBuyOrderReconciler01ConsentReject: 'ux.group_buy_order_reconciler.01.consent_reject',
-  groupBuyOrderReconciler01ChatFile: 'ux.group_buy_order_reconciler.01.chat_file',
-  groupBuyOrderReconciler01ChatPaste: 'ux.group_buy_order_reconciler.01.chat_paste',
-  groupBuyOrderReconciler01ProductTable: 'ux.group_buy_order_reconciler.01.product_table',
-  groupBuyOrderReconciler01ProcessButton: 'ux.group_buy_order_reconciler.01.process_button',
-  groupBuyOrderReconciler01LoadingStatus: 'ux.group_buy_order_reconciler.01.loading_status',
-  groupBuyOrderReconciler01FormatError: 'ux.group_buy_order_reconciler.01.format_error',
-  groupBuyOrderReconciler01ResetButton: 'ux.group_buy_order_reconciler.01.reset_button',
-  groupBuyOrderReconciler01OrderSection: 'ux.group_buy_order_reconciler.01.order_section',
-  groupBuyOrderReconciler01OrderTitle: 'ux.group_buy_order_reconciler.01.order_title',
-  groupBuyOrderReconciler01DownloadButton: 'ux.group_buy_order_reconciler.01.download_button',
-  groupBuyOrderReconciler01NeedsCheckSection: 'ux.group_buy_order_reconciler.01.needs_check_section',
-  groupBuyOrderReconciler01NeedsCheckTitle: 'ux.group_buy_order_reconciler.01.needs_check_title',
-  groupBuyOrderReconciler01BankSection: 'ux.group_buy_order_reconciler.01.bank_section',
-  groupBuyOrderReconciler01BankTitle: 'ux.group_buy_order_reconciler.01.bank_title',
-  groupBuyOrderReconciler01BankFile: 'ux.group_buy_order_reconciler.01.bank_file',
-  groupBuyOrderReconciler01BankPaste: 'ux.group_buy_order_reconciler.01.bank_paste',
-  groupBuyOrderReconciler01NameColumn: 'ux.group_buy_order_reconciler.01.name_column',
-  groupBuyOrderReconciler01NameColumnLabel: 'ux.group_buy_order_reconciler.01.name_column_label',
-  groupBuyOrderReconciler01AmountColumn: 'ux.group_buy_order_reconciler.01.amount_column',
-  groupBuyOrderReconciler01AmountColumnLabel: 'ux.group_buy_order_reconciler.01.amount_column_label',
-  groupBuyOrderReconciler01ReconcileButton: 'ux.group_buy_order_reconciler.01.reconcile_button',
-  groupBuyOrderReconciler01ReconcileSection: 'ux.group_buy_order_reconciler.01.reconcile_section',
-  groupBuyOrderReconciler01ReconcileTitle: 'ux.group_buy_order_reconciler.01.reconcile_title',
-  groupBuyOrderReconciler01UnmatchedGroup: 'ux.group_buy_order_reconciler.01.unmatched_group',
-  groupBuyOrderReconciler01UnmatchedTitle: 'ux.group_buy_order_reconciler.01.unmatched_title',
-  groupBuyOrderReconciler01LinkButton: 'ux.group_buy_order_reconciler.01.link_button',
-  groupBuyOrderReconciler01LinkPicker: 'ux.group_buy_order_reconciler.01.link_picker',
-  groupBuyOrderReconciler01LinkPickerTitle: 'ux.group_buy_order_reconciler.01.link_picker_title',
-  groupBuyOrderReconciler01LinkConfirm: 'ux.group_buy_order_reconciler.01.link_confirm',
-  groupBuyOrderReconciler01MismatchGroup: 'ux.group_buy_order_reconciler.01.mismatch_group',
-  groupBuyOrderReconciler01MismatchTitle: 'ux.group_buy_order_reconciler.01.mismatch_title',
-  groupBuyOrderReconciler01UnpaidGroup: 'ux.group_buy_order_reconciler.01.unpaid_group',
-  groupBuyOrderReconciler01UnpaidTitle: 'ux.group_buy_order_reconciler.01.unpaid_title',
-  groupBuyOrderReconciler01PaidGroup: 'ux.group_buy_order_reconciler.01.paid_group',
-  groupBuyOrderReconciler01PaidTitle: 'ux.group_buy_order_reconciler.01.paid_title',
-
-  // 1차 UX-02 가격 안내(TASK-2 가 지운다)
-  groupBuyOrderReconciler02ToolLink: 'ux.group_buy_order_reconciler.02.tool_link',
-  groupBuyOrderReconciler02PricingTitle: 'ux.group_buy_order_reconciler.02.pricing_title',
-  groupBuyOrderReconciler02FreeTitle: 'ux.group_buy_order_reconciler.02.free_title',
-  groupBuyOrderReconciler02PaidTitle: 'ux.group_buy_order_reconciler.02.paid_title',
-  groupBuyOrderReconciler02EmailInput: 'ux.group_buy_order_reconciler.02.email_input',
-  groupBuyOrderReconciler02SubmitButton: 'ux.group_buy_order_reconciler.02.submit_button',
-  groupBuyOrderReconciler02EmailError: 'ux.group_buy_order_reconciler.02.email_error',
-  groupBuyOrderReconciler02DoneMessage: 'ux.group_buy_order_reconciler.02.done_message',
-  groupBuyOrderReconciler02OfflineMessage: 'ux.group_buy_order_reconciler.02.offline_message',
 } as const satisfies { readonly [id: string]: string };

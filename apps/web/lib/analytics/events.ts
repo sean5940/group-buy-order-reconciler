@@ -1,6 +1,5 @@
 // ADR-0002 6절 시그니처. 분석 이벤트의 매개변수는 고정 값(버킷)으로만 만들고, 동의한 사용자에게만 보낸다.
 import type { BankFormat } from '@/lib/bank/bank-format';
-import type { BankInputKind } from '@/lib/bank/parse-bank';
 import { chatFormatParam, type ChatFormat, type ChatFormatParam } from '@/lib/chat/parse-kakao';
 import type { OrderSheet } from '@/lib/orders/build-order-sheet';
 
@@ -117,28 +116,23 @@ export function orderSheetDownloadEvent(sheet: OrderSheet): Extract<AnalyticsEve
   return { name: 'order_sheet_download', params: { format: 'csv', people_bucket: peopleBucket(sheet.orderers.length) } };
 }
 
-// 1차 화면이 쓰는 입력 방식(BankInputKind)을 새 형식 값으로 바꾼다. xls·xlsx 는 구현 task 가 화면에 붙일 때 더한다.
-function bankFormatOfKind(kind: BankInputKind): Exclude<BankFormat, 'unknown'> {
-  return kind === 'csv_file' ? 'csv' : 'paste';
-}
-
 export function reconcileCompleteEvent(
-  bankKind: BankInputKind,
+  bankFormat: Exclude<BankFormat, 'unknown'>,
   unmatchedCount: number,
   unpaidCount: number,
 ): Extract<AnalyticsEvent, { name: 'reconcile_complete' }> {
   return {
     name: 'reconcile_complete',
     params: {
-      bank_format: bankFormatOfKind(bankKind),
+      bank_format: bankFormat,
       unmatched_bucket: unmatchedBucket(unmatchedCount),
       unpaid_bucket: unpaidBucket(unpaidCount),
     },
   };
 }
 
-export function bankParseFailedEvent(bankKind: BankInputKind): Extract<AnalyticsEvent, { name: 'bank_parse_failed' }> {
-  return { name: 'bank_parse_failed', params: { bank_format: bankFormatOfKind(bankKind) } };
+export function bankParseFailedEvent(bankFormat: BankFormat): Extract<AnalyticsEvent, { name: 'bank_parse_failed' }> {
+  return { name: 'bank_parse_failed', params: { bank_format: bankFormat } };
 }
 
 /** gtag 에 넘길 항목. 동의가 accept 가 아니거나 측정 ID 가 비었거나 값이 허용 값 밖이면 null 이다. */

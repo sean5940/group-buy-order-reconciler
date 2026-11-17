@@ -1,11 +1,8 @@
 // 화면에 보이는 금액·시각·차액 문구(UX-01 보이는 문구 표).
+import { formatWon } from '@/lib/reminder/reminder-text';
 
-const WON = new Intl.NumberFormat('ko-KR');
-
-/** 51000 → '51,000원' */
-export function formatWon(amount: number): string {
-  return `${WON.format(amount)}원`;
-}
+// 금액 꼴이 둘로 갈리지 않게 안내 문구와 같은 함수를 쓴다. 51000 → '51,000원'
+export { formatWon };
 
 /** 대화 시각 'YYYY-MM-DDTHH:mm' → '11월 14일 21:14'. 날짜를 모르는 PC 메시지('0000-00-00T…')는 시각만 쓴다. */
 export function formatChatTime(sentAt: string): string {

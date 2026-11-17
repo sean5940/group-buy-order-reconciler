@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, type JSX } from 'react';
+import { useEffect, type JSX, type ReactNode } from 'react';
 import { Lock } from 'lucide-react';
 
 import { BankSection } from '@/components/ledger/bank-section';
-import { FaqSection } from '@/components/ledger/faq-section';
 import { IntakeSection } from '@/components/ledger/intake-section';
 import { pressWordmark, shouldConfirmLeave } from '@/components/ledger/ledger-state';
 import { LimitNotice } from '@/components/ledger/limit-notice';
@@ -21,7 +20,8 @@ import { UX_KEYS } from '@/lib/ux-keys';
 const FOCUS_RING = 'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 // ADR-0001 6절 시그니처. 한 화면에 ① 넣기 → ② 주문표 → ③ 입금 대조를 위에서 아래로 쌓는다(UXDR-0001).
-export function LedgerTool(): JSX.Element {
+// faq 는 서버에서 그린 「자주 묻는 질문」 묶음이고 화면 맨 끝에 둔다.
+export function LedgerTool(props: { faq: ReactNode }): JSX.Element {
   const state = useLedgerState();
   const resultSheet = state.stage === 'result' ? state.sheet : null;
   const confirmLeave = shouldConfirmLeave(state);
@@ -82,7 +82,7 @@ export function LedgerTool(): JSX.Element {
         {resultSheet && <BankSection />}
         {resultSheet && <ReconcileSection />}
         <ReminderSection />
-        <FaqSection />
+        {props.faq}
       </main>
     </>
   );
