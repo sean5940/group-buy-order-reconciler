@@ -5,8 +5,9 @@ import type { JSX } from 'react';
 import { Button } from '@/components/ui/button';
 import { UX_KEYS } from '@/lib/ux-keys';
 
+import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
+
 import { linkedCount, pressReset, summaryOf } from './ledger-state';
-import { updateLedgerState, useLedgerState } from './ledger-store';
 
 // ① 단계를 접은 한 줄 요약(UXDR-0001). 넣은 대화 이름과 건수, 「파일 다시 넣기」.
 export function SummaryBar(): JSX.Element | null {
@@ -15,7 +16,9 @@ export function SummaryBar(): JSX.Element | null {
   if (summary === null) return null;
 
   return (
-    <section aria-label="넣은 대화" className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+    <section
+      aria-label={state.sheetOrigin?.kind === 'form' ? '넣은 폼 응답' : '넣은 대화'}
+      className="flex flex-col gap-2 rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold">{summary.source}</p>

@@ -19,7 +19,7 @@ import {
   shouldReadPaste,
   type BankState,
 } from './ledger-state';
-import { getLedgerState, updateLedgerState, useLedgerState } from './ledger-store';
+import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
 const BANK_ERROR = '거래내역에서 표를 찾지 못했어요. CSV 파일이나 은행 앱에서 복사한 표를 넣어 주세요.';
 const SELECT_CLASS =

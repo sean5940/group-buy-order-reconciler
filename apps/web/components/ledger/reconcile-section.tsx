@@ -19,7 +19,7 @@ import {
   type LinkCandidate,
   type ResultGroup,
 } from './ledger-state';
-import { updateLedgerState, useLedgerState } from './ledger-store';
+import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 import { LinkPicker } from './link-picker';
 
 interface GroupMeta {

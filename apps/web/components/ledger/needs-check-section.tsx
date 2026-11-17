@@ -45,7 +45,10 @@ export function NeedsCheckSection(props: { items: NeedsCheckItem[] }): JSX.Eleme
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-bold">{item.sender}</span>
-              <span className="text-sm text-muted-foreground tabular-nums">{formatChatTime(item.sentAt)}</span>
+              {/* 폼 응답 항목은 시각 대신 그 칸의 열 제목을 쓴다. */}
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {item.column ?? formatChatTime(item.sentAt)}
+              </span>
               <Badge variant="outline">{REASON_LABELS[item.reason]}</Badge>
             </div>
             <p className="rounded-lg bg-muted p-3 text-[0.9375rem] break-words whitespace-pre-wrap">{item.text}</p>
