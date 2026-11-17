@@ -70,6 +70,11 @@ describe('pricingTrigger', () => {
     expect(pricingTrigger('from=limit_30')).toBe('limit_30');
   });
 
+  it('쿼리에 from=sheet_upsell 이 있으면 앞 물음표가 있든 없든 sheet_upsell 이다', () => {
+    expect(pricingTrigger('?from=sheet_upsell')).toBe('sheet_upsell');
+    expect(pricingTrigger('from=sheet_upsell')).toBe('sheet_upsell');
+  });
+
   it('쿼리가 비었거나 from 값이 다르면 nav 다', () => {
     expect(pricingTrigger('')).toBe('nav');
     expect(pricingTrigger('?from=x')).toBe('nav');
@@ -127,29 +132,96 @@ describe('gtagArgs', () => {
   it('동의가 accept 이고 측정 ID 가 있고 값이 허용 값이면 event·이름·매개변수 항목을 낸다', () => {
     expect(gtagArgs(DOWNLOAD_EVENT, 'accept', 'G-TEST')).toEqual(['event', 'order_sheet_download', { format: 'csv', people_bucket: '1-10' }]);
   });
+
+  it('다른 매개변수의 허용 값을 끼워 넣어도 보낼 항목이 없다', () => {
+    const swapped = { name: 'order_sheet_download', params: { format: '1-10', people_bucket: '1-10' } } as unknown as AnalyticsEvent;
+
+    expect(gtagArgs(swapped, 'accept', 'G-TEST')).toBeNull();
+  });
+
+  it('표에 없는 매개변수 이름이 있으면 보낼 항목이 없다', () => {
+    const extra = { name: 'order_sheet_download', params: { format: 'csv', people_bucket: '1-10', note: 'csv' } } as unknown as AnalyticsEvent;
+
+    expect(gtagArgs(extra, 'accept', 'G-TEST')).toBeNull();
+  });
+
+  it('은행 꼴과 실패 이유가 허용 값 밖이면 보낼 항목이 없다', () => {
+    const preset = { name: 'reconcile_complete', params: { bank_format: 'csv', bank_preset: 'shinhan2', unmatched_bucket: '0', unpaid_bucket: '0' } };
+    const reason = { name: 'bank_parse_failed', params: { bank_format: 'csv', reason: 'timeout' } };
+
+    expect(gtagArgs(preset as unknown as AnalyticsEvent, 'accept', 'G-TEST')).toBeNull();
+    expect(gtagArgs(reason as unknown as AnalyticsEvent, 'accept', 'G-TEST')).toBeNull();
+  });
+
+  it('xlsx 내려받기와 은행 꼴을 담은 이벤트는 허용 값이면 항목을 낸다', () => {
+    const xlsx: AnalyticsEvent = { name: 'order_sheet_download', params: { format: 'xlsx', people_bucket: '11-30' } };
+    const reconcile: AnalyticsEvent = {
+      name: 'reconcile_complete',
+      params: { bank_format: 'xlsx', bank_preset: 'kb', unmatched_bucket: '0', unpaid_bucket: '1-3' },
+    };
+
+    expect(gtagArgs(xlsx, 'accept', 'G-TEST')).toEqual(['event', 'order_sheet_download', { format: 'xlsx', people_bucket: '11-30' }]);
+    expect(gtagArgs(reconcile, 'accept', 'G-TEST')).toEqual([
+      'event',
+      'reconcile_complete',
+      { bank_format: 'xlsx', bank_preset: 'kb', unmatched_bucket: '0', unpaid_bucket: '1-3' },
+    ]);
+  });
+
+  it('매개변수 없는 upgrade_click 과 trigger 를 담은 upgrade_click 둘 다 항목을 낸다', () => {
+    expect(gtagArgs({ name: 'upgrade_click', params: {} }, 'accept', 'G-TEST')).toEqual(['event', 'upgrade_click', {}]);
+    expect(gtagArgs({ name: 'upgrade_click', params: { trigger: 'sheet_upsell' } }, 'accept', 'G-TEST')).toEqual([
+      'event',
+      'upgrade_click',
+      { trigger: 'sheet_upsell' },
+    ]);
+  });
 });
 
 describe('ALLOWED_PARAM_VALUES', () => {
-  it('이벤트 17개 모두 analytics-spec 1절의 고정 값과 같다', () => {
+  it('이벤트 25개 모두 analytics-spec 1절의 매개변수별 고정 값과 같다', () => {
     expect(ALLOWED_PARAM_VALUES).toEqual({
-      order_sheet_download: ['csv', '1-10', '11-30', '31+'],
-      chat_parsed: ['mobile_txt', 'pc_txt', 'pc_csv', 'en_txt', 'unknown', '0', '1-10', '11-30', '31+'],
-      form_parsed: ['form_csv', 'unknown', '0', '1-10', '11-30', '31+'],
-      input_processed: ['chat', 'form'],
-      input_unreadable: ['chat', 'form'],
-      reconcile_complete: ['csv', 'xls', 'xlsx', 'paste', '0', '1-3', '4-10', '11+'],
-      bank_parse_failed: ['csv', 'xls', 'xlsx', 'paste', 'unknown'],
-      name_suggest_shown: ['1-3', '4-10', '11+'],
-      name_suggest_accept: [],
-      reminder_shown: ['1-3', '4-10', '11+'],
-      reminder_copy: ['on', 'off', '1-3', '4-10', '11+'],
-      footer_first_visit: [],
-      pricing_view: ['nav', 'limit_30'],
-      limit_pricing_view: [],
-      upgrade_click: [],
-      preregister_submit: [],
-      limit_preregister_submit: [],
+      order_sheet_download: { format: ['csv', 'xlsx'], people_bucket: ['1-10', '11-30', '31+'] },
+      order_sheet_xlsx_download: {},
+      chat_parsed: {
+        format: ['mobile_txt', 'pc_txt', 'pc_csv', 'en_txt', 'unknown'],
+        orders_bucket: ['0', '1-10', '11-30', '31+'],
+        needs_check_ratio_bucket: ['0', '1-10', '11-30', '31+'],
+      },
+      form_parsed: { format: ['form_csv', 'unknown'], orders_bucket: ['0', '1-10', '11-30', '31+'] },
+      input_processed: { source: ['chat', 'form'] },
+      input_unreadable: { source: ['chat', 'form'] },
+      bank_parsed: {
+        bank_format: ['csv', 'xls', 'xlsx', 'paste'],
+        bank_preset: ['kakaobank', 'tossbank', 'kb', 'shinhan', 'woori', 'hana', 'nh', 'none'],
+      },
+      bank_preset_recognized: {},
+      bank_columns_edit: { bank_preset: ['kakaobank', 'tossbank', 'kb', 'shinhan', 'woori', 'hana', 'nh'] },
+      bank_input_attempt: {},
+      bank_parse_failed: {
+        bank_format: ['csv', 'xls', 'xlsx', 'paste', 'unknown'],
+        reason: ['encrypted', 'no_header', 'no_table', 'extension', 'unreadable'],
+      },
+      bank_encrypted_fail: {},
+      reconcile_complete: {
+        bank_format: ['csv', 'xls', 'xlsx', 'paste'],
+        bank_preset: ['kakaobank', 'tossbank', 'kb', 'shinhan', 'woori', 'hana', 'nh', 'none'],
+        unmatched_bucket: ['0', '1-3', '4-10', '11+'],
+        unpaid_bucket: ['0', '1-3', '4-10', '11+'],
+      },
+      name_suggest_shown: { suggest_bucket: ['1-3', '4-10', '11+'] },
+      name_suggest_accept: {},
+      reminder_shown: { unpaid_bucket: ['1-3', '4-10', '11+'] },
+      reminder_copy: { footer: ['on', 'off'], unpaid_bucket: ['1-3', '4-10', '11+'] },
+      footer_first_visit: {},
+      pricing_view: { trigger: ['nav', 'limit_30', 'sheet_upsell'] },
+      limit_pricing_view: {},
+      upsell_pricing_view: {},
+      upgrade_click: { trigger: ['sheet_upsell'] },
+      preregister_submit: {},
+      limit_preregister_submit: {},
+      upsell_preregister_submit: {},
     });
-    expect(Object.keys(ALLOWED_PARAM_VALUES)).toHaveLength(17);
+    expect(Object.keys(ALLOWED_PARAM_VALUES)).toHaveLength(25);
   });
 });

@@ -2,11 +2,11 @@
 // 가격 안내에 다녀와도 같은 탭이면 결과가 그대로이고, 새로고침하거나 탭을 닫으면 사라진다.
 import { useSyncExternalStore } from 'react';
 
-import { initialLedgerState, type LedgerState } from './ledger-state';
+import { INITIAL_LEDGER_STATE, type LedgerState } from './ledger-state';
 
 export type { LedgerState };
 
-let current: LedgerState = initialLedgerState;
+let current: LedgerState = INITIAL_LEDGER_STATE;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -15,7 +15,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 function serverSnapshot(): LedgerState {
-  return initialLedgerState;
+  return INITIAL_LEDGER_STATE;
 }
 
 export function getLedgerState(): LedgerState {
@@ -36,5 +36,5 @@ export function useLedgerStore(): [LedgerState, (update: (prev: LedgerState) => 
 }
 
 export function resetLedgerStore(): void {
-  updateLedgerState(() => initialLedgerState);
+  updateLedgerState(() => INITIAL_LEDGER_STATE);
 }

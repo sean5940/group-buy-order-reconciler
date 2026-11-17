@@ -15,7 +15,7 @@ import {
   chooseSource,
   initialBankState,
   initialFormState,
-  initialLedgerState,
+  INITIAL_LEDGER_STATE,
   linkCandidates,
   linkDeposit,
   loadingVisible,
@@ -74,22 +74,22 @@ const NO_ORDER_CHAT = [
 
 describe('① 단계 처리', () => {
   it('대화와 상품표가 모두 있어야 주문표 만들기가 눌린다', () => {
-    const withProducts: LedgerState = { ...initialLedgerState, productText: PRODUCTS };
+    const withProducts: LedgerState = { ...INITIAL_LEDGER_STATE, productText: PRODUCTS };
     expect(canProcess(withProducts)).toBe(false);
     expect(canProcess(pasteChat(withProducts, ANDROID_CHAT))).toBe(true);
     expect(canProcess(pickChatFile(withProducts, fileOf('chat.txt')))).toBe(true);
-    expect(canProcess({ ...pasteChat(initialLedgerState, ANDROID_CHAT), productText: '  ' })).toBe(false);
+    expect(canProcess({ ...pasteChat(INITIAL_LEDGER_STATE, ANDROID_CHAT), productText: '  ' })).toBe(false);
   });
 
   it('.txt·.csv 가 아닌 이름의 파일을 고르면 파일 종류 오류가 나고 파일은 바뀌지 않는다', () => {
-    const picked = pickChatFile(initialLedgerState, fileOf('chat.txt'));
+    const picked = pickChatFile(INITIAL_LEDGER_STATE, fileOf('chat.txt'));
     const next = pickChatFile(picked, fileOf('chat.xlsx'));
     expect(next.error).toEqual({ kind: 'file_type' });
     expect(next.chatFile?.name).toBe('chat.txt');
   });
 
   it('PC 에서 내보낸 .CSV 대화 파일을 고르면 오류 없이 대화 파일로 받는다', () => {
-    const next = pickChatFile(initialLedgerState, fileOf('KakaoTalk_공구방.CSV'));
+    const next = pickChatFile(INITIAL_LEDGER_STATE, fileOf('KakaoTalk_공구방.CSV'));
     expect(next.error).toBeNull();
     expect(next.chatFile?.name).toBe('KakaoTalk_공구방.CSV');
   });
@@ -102,22 +102,22 @@ describe('① 단계 처리', () => {
   it('카카오톡 형식이 아닌 대화를 처리하면 형식 오류가 나고 대화 파일 고르기로 포커스를 요청한다', () => {
     const outcome = processChat(fixture('not-kakao.txt'), PRODUCTS);
     expect(outcome.kind).toBe('format_error');
-    const next = applyOutcome(initialLedgerState, outcome, 'not-kakao.txt');
+    const next = applyOutcome(INITIAL_LEDGER_STATE, outcome, 'not-kakao.txt');
     expect(next.error).toEqual({ kind: 'format' });
     expect(next.sheet).toBeNull();
-    expect(next.chatFocusRequest).toBe(initialLedgerState.chatFocusRequest + 1);
+    expect(next.chatFocusRequest).toBe(INITIAL_LEDGER_STATE.chatFocusRequest + 1);
   });
 
   it('주문을 하나도 읽지 못하면 ① 단계에 남고 확인 필요 목록을 가진다', () => {
     const outcome = processChat(NO_ORDER_CHAT, PRODUCTS);
     expect(outcome.kind).toBe('no_orders');
-    const next = applyOutcome(initialLedgerState, outcome, '붙여 넣은 대화');
+    const next = applyOutcome(INITIAL_LEDGER_STATE, outcome, '붙여 넣은 대화');
     expect(next.stage).toBe('intake');
     expect(next.sheet?.needsCheck.map((item) => item.reason)).toEqual(['unknown_product']);
   });
 
   it('주문이 있으면 결과 단계로 가고 요약에 파일 이름과 형식 이름·메시지·상품 수가 나온다', () => {
-    const next = applyOutcome(initialLedgerState, processChat(ANDROID_CHAT, PRODUCTS), 'chat-android.txt');
+    const next = applyOutcome(INITIAL_LEDGER_STATE, processChat(ANDROID_CHAT, PRODUCTS), 'chat-android.txt');
     expect(next.stage).toBe('result');
     expect(summaryOf(next)).toEqual({ source: 'chat-android.txt', detail: '모바일 txt 대화, 메시지 12개, 상품 4종' });
   });
@@ -128,7 +128,7 @@ describe('① 단계 처리', () => {
     ['i2/chat-mobile-en.txt', '영어 모바일 txt'],
     ['i2/chat-pc-en.txt', '영어 PC txt'],
   ])('%s 대화로 주문표를 만들면 요약이 「%s 대화」 로 시작한다', (name, label) => {
-    const next = applyOutcome(initialLedgerState, processChat(fixture(name), PRODUCTS), name);
+    const next = applyOutcome(INITIAL_LEDGER_STATE, processChat(fixture(name), PRODUCTS), name);
     expect(summaryOf(next)?.detail).toBe(`${label} 대화, 메시지 12개, 상품 4종`);
   });
 
@@ -160,7 +160,7 @@ const FORM_CSV = fixture('i2/form-responses.csv');
 
 // 「폼 응답 CSV」 를 고르고 상품표를 넣은 뒤 form-responses.csv 를 고른 화면.
 function formPicked(productText = PRODUCTS): LedgerState {
-  const base = { ...chooseSource(initialLedgerState, 'form'), productText };
+  const base = { ...chooseSource(INITIAL_LEDGER_STATE, 'form'), productText };
   return pickFormFile(base, 'form-responses.csv', FORM_CSV).state;
 }
 
@@ -174,7 +174,7 @@ function processPicked(state: LedgerState): ProcessOutcome {
 describe('받은 곳과 폼 응답', () => {
   it('카톡 대화에서 폼 응답 CSV 로 바꾸면 고른 대화 파일·붙여 넣은 글·오류가 지워진다', () => {
     const chat: LedgerState = {
-      ...initialLedgerState,
+      ...INITIAL_LEDGER_STATE,
       chatFile: fileOf('chat.txt'),
       chatPaste: ANDROID_CHAT,
       error: { kind: 'format' },
@@ -190,7 +190,7 @@ describe('받은 곳과 폼 응답', () => {
   });
 
   it('열 제목이 있는 폼 응답을 고르면 이름 열과 상품표 상품명과 같은 열을 미리 고르고 이벤트는 만들지 않는다', () => {
-    const base = { ...chooseSource(initialLedgerState, 'form'), productText: PRODUCTS };
+    const base = { ...chooseSource(INITIAL_LEDGER_STATE, 'form'), productText: PRODUCTS };
     const { state, events } = pickFormFile(base, 'form-responses.csv', FORM_CSV);
     expect(state.form).toMatchObject({ fileName: 'form-responses.csv', nameColumn: 1, orderColumns: [4, 5], error: false });
     expect(state.form.table?.rows).toHaveLength(5);
@@ -202,7 +202,7 @@ describe('받은 곳과 폼 응답', () => {
   });
 
   it('열 제목 줄이 없는 폼 응답을 고르면 폼 오류를 켜고 form_parsed(unknown)·input_processed·input_unreadable 을 만든다', () => {
-    const base = { ...chooseSource(initialLedgerState, 'form'), productText: PRODUCTS };
+    const base = { ...chooseSource(INITIAL_LEDGER_STATE, 'form'), productText: PRODUCTS };
     const { state, events } = pickFormFile(base, 'form-noheader.csv', fixture('i2/form-noheader.csv'));
     expect(state.form).toMatchObject({ table: null, error: true });
     expect(events).toEqual([
@@ -221,7 +221,7 @@ describe('받은 곳과 폼 응답', () => {
   it('폼은 읽은 표·이름 열·주문 열 하나 이상·상품표가 모두 있어야 주문표 만들기가 눌린다', () => {
     const picked = formPicked();
     expect(canProcess(picked)).toBe(true);
-    expect(canProcess({ ...chooseSource(initialLedgerState, 'form'), productText: PRODUCTS })).toBe(false);
+    expect(canProcess({ ...chooseSource(INITIAL_LEDGER_STATE, 'form'), productText: PRODUCTS })).toBe(false);
     expect(canProcess({ ...picked, form: { ...picked.form, nameColumn: null } })).toBe(false);
     expect(canProcess(toggleOrderColumn(toggleOrderColumn(picked, 4), 5))).toBe(false);
     expect(canProcess({ ...picked, productText: '  ' })).toBe(false);
@@ -244,7 +244,7 @@ describe('받은 곳과 폼 응답', () => {
 
 // 표본 대화를 붙여 넣고 처리해 결과 단계에 있는 화면.
 function resultState(): LedgerState {
-  const filled = { ...pasteChat(initialLedgerState, ANDROID_CHAT), productText: PRODUCTS };
+  const filled = { ...pasteChat(INITIAL_LEDGER_STATE, ANDROID_CHAT), productText: PRODUCTS };
   return applyOutcome(filled, processChat(ANDROID_CHAT, PRODUCTS), '붙여 넣은 대화');
 }
 
@@ -268,22 +268,29 @@ describe('다시 넣기와 떠나기 확인', () => {
   });
 
   it('워드마크를 누르면 넣은 내용과 결과가 모두 비워진다', () => {
-    expect(pressWordmark(resultState())).toEqual(initialLedgerState);
+    expect(pressWordmark(resultState())).toEqual(INITIAL_LEDGER_STATE);
   });
 
   it('대조한 뒤 워드마크로 비워도 스크롤 요청 번호는 이어 세어 다음 대조에서 다시 스크롤한다', () => {
     const cleared = pressWordmark(reconciledState());
-    expect(cleared).toEqual({ ...initialLedgerState, reconcileScrollRequest: 1 });
+    expect(cleared).toEqual({ ...INITIAL_LEDGER_STATE, reconcileScrollRequest: 1 });
     const again = reconcileNow(readBank({ ...resultState(), reconcileScrollRequest: 1 }, BANK_CSV, 'csv').state);
     expect(again.state.reconcileScrollRequest).toBe(2);
   });
 
   it('형식 오류 뒤 워드마크로 비워도 포커스 요청 번호는 이어 세어 다음 형식 오류에서 다시 포커스를 옮긴다', () => {
-    const failed = applyOutcome(initialLedgerState, processChat(fixture('not-kakao.txt'), PRODUCTS), 'not-kakao.txt');
+    const failed = applyOutcome(INITIAL_LEDGER_STATE, processChat(fixture('not-kakao.txt'), PRODUCTS), 'not-kakao.txt');
     const cleared = pressWordmark(failed);
     expect(cleared.chatFocusRequest).toBe(failed.chatFocusRequest);
     const again = applyOutcome(cleared, processChat(fixture('not-kakao.txt'), PRODUCTS), 'not-kakao.txt');
     expect(again.chatFocusRequest).toBe(failed.chatFocusRequest + 1);
+  });
+
+  it('처음 상태는 읽은 거래내역이 없고 은행 꼴·폼 주문 열·xlsx 내려받기 표시가 모두 꺼져 있다', () => {
+    expect(INITIAL_LEDGER_STATE.bankInput).toBeNull();
+    expect(INITIAL_LEDGER_STATE.bankColumnsEdited).toBe(false);
+    expect(INITIAL_LEDGER_STATE.formOrderColumnsTouched).toBe(false);
+    expect(INITIAL_LEDGER_STATE.xlsxDownloadedThisRound).toBe(false);
   });
 
   it('주문표가 있을 때만 떠나기 확인을 건다', () => {
@@ -311,7 +318,7 @@ describe('거래내역 넣기와 대조', () => {
   it('표를 찾지 못하면 오류를 켜고 넣은 방법이 담긴 bank_parse_failed 를 만든다', () => {
     const { state, event } = readBank(resultState(), '오늘 저녁 입금 확인 부탁', 'paste');
     expect(state.bank.error).toEqual({ kind: 'no_table', from: 'paste' });
-    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'paste' } });
+    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'paste', reason: 'no_table' } });
   });
 
   it('이미 읽은 붙여 넣은 글은 칸을 벗어나도 다시 읽지 않는다', () => {
@@ -331,7 +338,10 @@ describe('거래내역 넣기와 대조', () => {
   it('입금 맞춰 보기를 두 번 눌러도 reconcile_complete 는 처음 한 번만 만든다', () => {
     const first = reconcileNow(readBank(resultState(), BANK_CSV, 'csv').state);
     expect(first.events.filter((event) => event.name === 'reconcile_complete')).toEqual([
-      { name: 'reconcile_complete', params: { bank_format: 'csv', unmatched_bucket: '1-3', unpaid_bucket: '1-3' } },
+      {
+        name: 'reconcile_complete',
+        params: { bank_format: 'csv', bank_preset: 'none', unmatched_bucket: '1-3', unpaid_bucket: '1-3' },
+      },
     ]);
     expect(reconcileResultOf(first.state)).not.toBeNull();
     expect(reconcileNow(first.state).events).toEqual([]);
@@ -363,7 +373,7 @@ describe('엑셀 거래내역과 파일 오류', () => {
   ] as const)('엑셀 파일이 %s 「%s」 오류를 켜고 bank_parse_failed(xlsx) 를 만든다', (_when, _label, reason, kind) => {
     const { state, event } = readWorkbook(resultState(), { ok: false, reason }, 'xlsx', 'bank.xlsx');
     expect(state.bank.error).toEqual({ kind, from: 'file' });
-    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'xlsx' } });
+    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'xlsx', reason: kind } });
   });
 
   it('파일에서 오류가 나면 거래내역 파일 고르기로 포커스를 옮기고 붙여 넣은 글에서 나면 옮기지 않는다', () => {
@@ -378,7 +388,7 @@ describe('엑셀 거래내역과 파일 오류', () => {
     const { state, event } = rejectBankFile(resultState(), 'not-kakao.txt');
     expect(state.bank.error).toEqual({ kind: 'extension', from: 'file' });
     expect(state.bank.fileName).toBe('not-kakao.txt');
-    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'unknown' } });
+    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'unknown', reason: 'extension' } });
   });
 
   it('엑셀을 읽으면 파일 이름과 함께 보낸분·입금액 열을 미리 고르고 붙여 넣은 글은 비운다', () => {
@@ -450,7 +460,7 @@ function statusOf(state: LedgerState, name: string): string | undefined {
 describe('금액 확인 필요와 유사 이름 제안', () => {
   it('합계 0원 주문자가 있으면 금액 확인 필요 묶음이 맨 아래에 오고 0건 묶음은 빠진다', () => {
     const products = fixture('i2/products-007.txt');
-    const sheet = applyOutcome(initialLedgerState, processChat(fixture('i2/chat-007.txt'), products), 'chat-007.txt');
+    const sheet = applyOutcome(INITIAL_LEDGER_STATE, processChat(fixture('i2/chat-007.txt'), products), 'chat-007.txt');
     const reconciled = reconcileNow(readBank(sheet, fixture('i2/bank-007.csv'), 'csv').state).state;
     const result = reconcileResultOf(reconciled);
     expect(result && resultGroups(result).map((group) => group.status)).toEqual(['unmatched', 'mismatch', 'amount_check']);
@@ -474,7 +484,10 @@ describe('금액 확인 필요와 유사 이름 제안', () => {
     const paste = ['거래일시,보낸분,입금액', '2026-11-15 10:00,박서준,40000', '2026-11-15 10:05,이하늘,50000'].join('\n');
     const { events } = reconcileNow(readBank(resultState(), paste, 'paste').state);
     expect(events.filter((event) => event.name === 'reconcile_complete')).toEqual([
-      { name: 'reconcile_complete', params: { bank_format: 'paste', unmatched_bucket: '0', unpaid_bucket: '4-10' } },
+      {
+        name: 'reconcile_complete',
+        params: { bank_format: 'paste', bank_preset: 'none', unmatched_bucket: '0', unpaid_bucket: '4-10' },
+      },
     ]);
   });
 });
