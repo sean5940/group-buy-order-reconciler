@@ -10,6 +10,8 @@ export interface BankTable {
 
 export type BankParseResult = { ok: true; table: BankTable } | { ok: false };
 
+export type BankTextResult = { ok: true; table: BankTable } | { ok: false; reason: 'no_table' };
+
 const BOM = String.fromCharCode(0xfeff);
 
 /** 글자 풀기는 대화·폼 응답 CSV 와 같은 decodeText 한 곳을 쓴다. */
@@ -74,6 +76,12 @@ export function parseBankTable(text: string, kind: BankInputKind): BankParseResu
     if (table) return { ok: true, table };
   }
   return { ok: false };
+}
+
+/** 스텁: CSV·붙여 넣기 공통으로 표를 읽는 몸은 TASK-1 이 채운다. */
+export function parseBankText(text: string): BankTextResult {
+  void text;
+  return { ok: false, reason: 'no_table' };
 }
 
 export interface ColumnGuess {

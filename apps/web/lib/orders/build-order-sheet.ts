@@ -90,6 +90,13 @@ export function unitTokens(fragment: string): string[] {
   return [...fragment.matchAll(UNIT_NUMBER)].map((match) => normalizeUnits(match[0]));
 }
 
+/** 스텁: 조각의 단위 숫자에서 상품명 안 단위 숫자를 뺀 것은 TASK-1 이 채운다. */
+export function optionUnitTokens(fragment: string, productName: string): string[] {
+  void fragment;
+  void productName;
+  return [];
+}
+
 // 맞춘 글 안에 단위 숫자가 따로 떨어진 값으로 들었는가. `15kg` 안의 `5kg`, `2.5kg` 안의 `5kg` 는 같은 값이 아니다.
 function containsToken(text: string, token: string): boolean {
   for (let at = text.indexOf(token); at >= 0; at = text.indexOf(token, at + 1)) {
