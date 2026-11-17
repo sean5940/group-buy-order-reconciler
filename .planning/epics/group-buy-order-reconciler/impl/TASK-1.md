@@ -221,7 +221,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V4 충족 · static `apps/web/test/boundary/source-scan.test.ts`(래퍼 `GATE_PARTIAL_RESULT=green checks=1 sha=ab0f628 files=1`). V3 은 batch 4 뒤 전체 래퍼로 확인 | skip: 공용 심볼 변경 없음(시험 파일만 추가) | 안 돌림 — 경계 검사라 현재 코드는 통과가 정상이다. 검사 함수가 낱말을 실제로 잡는지는 양성 대조 케이스로 갈음(범위 밖 파일에 낱말을 심을 수 없다) | 테스트: `apps/web/test/boundary/source-scan.test.ts` ← V4 — 케이스 3개 / 경계값 0·단위 변환 0·판정 순서 0·null 빈값 1(빈 폴더로 통과하는 구멍을 파일 수 0 초과 단언으로 막음)·화면 동작 0 (나머지 둘은 소스 경계 판정)<br>테스트 이름: 제목 3개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 3개 = 케이스 3개, 모두 V4 대응(셋째는 앞 둘의 부정 단언에 대한 양성 대조)<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V2 충족(상품표 해석 부분) · unit `apps/web/lib/products/parse-product-table.test.ts`(표본 상품표 네 줄). 래퍼 `GATE_PARTIAL_RESULT=green checks=1 sha=75b246a files=1` | skip: export 시그니처 변경 없음(스텁 몸만 채움), graphify MCP 연결 실패 | 스텁(항상 `ok: true, products: []`)에서 시험 8건 모두 red(`GATE_PARTIAL_RESULT=red`), 구현 뒤 green | 테스트: `apps/web/lib/products/parse-product-table.test.ts` ← V2 — 케이스 8개 / 경계값 0·단위 변환 1(천 단위 쉼표·원)·판정 순서 1(탭 → 쉼표 → 공백)·null 빈값 3(옵션 빈 문자열·빈 줄·빈 입력)·화면 동작 0 (나머지 3개는 구분자별 읽기, 표본과 줄 번호 오류)<br>테스트 이름: 제목 8개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 8개 = 케이스 8개, 모두 V2·결함 종류 대응<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 | 4 | | | | |
 | 5 | | | | |
