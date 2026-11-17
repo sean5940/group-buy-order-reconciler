@@ -166,7 +166,7 @@ batch 를 끝낸 워커가 여기에 옮겨 적는다. 채팅으로만 보고하
 | batch | V 대조 | graphify | revert-to-red | 테스트 |
 |---|---|---|---|---|
 | 1 | V2 충족 · unit apps/web/lib/preregister/submit.test.ts (254·255자, `tc008@`, 환경 변수 빈 값·있는 값 주소, 연결 없음 offline, 시한 초과 failed, 형식이 연결 확인보다 앞). V4·V7 충족 · 래퍼 전체 lint·typecheck·test·build green | skip: graphify MCP 연결이 닫혀 있어 호출 못 함(CONNECTION_CLOSED). 바뀐 export 는 시그니처를 유지한 몸 채우기뿐이고 Read 로 센 사용처는 아직 없다(폼은 batch 3). 확정 근거 아님, typecheck 가 호환을 봤다 | 판별자: `EMAIL_MAX_LENGTH` 254 를 255 로, `email.trim()` 을 `email` 로 잠시 바꿔 `--only` 실행. 두 변이 모두 red(255자 거절·공백 걷기 시험 2건 실패). 되돌린 뒤 green | 테스트: apps/web/lib/preregister/submit.test.ts ← V2 — 케이스 12개 / 경계값 4(254·255자, 형식 거절 값, 시한 초과)·단위 변환 0·판정 순서 2(형식이 연결 확인보다 앞, 연결 없음이 전송보다 앞)·null 빈값 3(환경 변수 빈 값·있는 값, 공백 걷기)·화면 동작 0 = 9<br>테스트 이름: 제목 12개 대조, 걸린 것 없음<br>케이스 판단: 시나리오 12개 = 케이스 12개, 종류 밖 3개(성공 본문, 거절 응답 failed, 전송 예외 failed)는 V2 가 직접 부른 응답 분기라 유지. 예외 failed 는 거절 응답 failed 와 같은 방향이라 중복 후보지만 try/catch 를 지우는 변이를 이 케이스만 잡아 남겼다<br>주석 문체: 직역·의인화·자리 0건 |
-| 2 | | | | |
+| 2 | V3 not-yet · integration `node lib/preregister/rules-check.mjs` 를 에뮬레이터 안에서 돌려야 충족. 워커는 에뮬레이터를 안 돌렸고 메인이 `test:rules` 로 확인한다(대기 V3). 규칙 문법은 에뮬레이터가 처음 판정한다. V4·V7 충족 · 래퍼 전체 lint(`rules-check.mjs` 포함)·typecheck·test·build green | skip: graphify MCP 연결이 닫혀 있어 호출 못 함(CONNECTION_CLOSED). export 심볼 변경 없음(규칙 파일·스크립트·package.json 한 줄) | 안 돌림: 판별자인 에뮬레이터 실행이 메인 몫이다. 메인이 `firestore.rules` 를 스텁(모두 거부)으로 되돌려 정상 생성이 200 이 아닌지 보면 대조군이 된다 | 테스트: 미작성 — 시험 파일 없음. 규칙 판정은 `.test.ts` 가 아니라 에뮬레이터 확인 스크립트 `rules-check.mjs`(task 2절·V3)가 맡고 vitest 에 에뮬레이터 의존을 섞지 않는다<br>주석 문체: 직역·의인화·자리 0건 |
 | 3 | | | | |
 | 4 | | | | |
 | 5 | | | | |

@@ -1,7 +1,19 @@
 rules_version = '2';
-// 스텁: 모든 읽기·쓰기를 막는다. preregistrations 생성 허용 규칙은 TASK-2 가 채운다.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 구독 출시 알림 이메일은 만들기만 허용한다. 읽기·수정·삭제는 모두 막는다.
+    // 이메일 조건은 apps/web/lib/preregister/submit.ts 의 isValidEmail 과 같아야 한다.
+    match /preregistrations/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'source'])
+        && request.resource.data.keys().hasAll(['email', 'source'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && request.resource.data.source == 'pricing';
+      allow read, update, delete: if false;
+    }
+
+    // 그 밖의 모든 경로는 막는다.
     match /{document=**} {
       allow read, write: if false;
     }

@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --exclude \"test/acceptance/**\" --exclude \"e2e/**\"",
+    "test:rules": "node lib/preregister/rules-check.mjs",
     "test:acceptance": "npm run build:acceptance && vitest run --dir test/acceptance --passWithNoTests --reporter=default --reporter=json --outputFile.json=acceptance-report.json && playwright test"
   },
   "dependencies": {
