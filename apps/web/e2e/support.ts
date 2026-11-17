@@ -4,8 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import type { APIRequestContext, Browser, BrowserContext, Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Browser, BrowserContext, Download, Locator, Page } from '@playwright/test';
 import iconv from 'iconv-lite';
+import { read, utils } from 'xlsx';
 
 import { UX_KEYS } from '../lib/ux-keys';
 
@@ -404,6 +405,19 @@ export const EVENT_PARAMS: Record<string, Record<string, readonly string[]>> = {
   limit_preregister_submit: {},
 };
 
+export type BankFailReason = 'encrypted' | 'no_header' | 'extension' | 'unreadable' | 'no_table';
+
+// E3: 거래내역을 읽지 못했을 때 bank_error 에 보이는 문구. 키는 bank_parse_failed 의 reason 값과 같다.
+export const BANK_ERROR_TEXT: Record<BankFailReason, string> = {
+  encrypted:
+    '암호가 걸린 파일이라 열 수 없어요. 은행 앱에서 암호 없이 다시 받거나, CSV 파일로 받거나, 거래내역 표를 복사해 아래 칸에 붙여 넣어 주세요.',
+  no_header: '거래내역에서 열 제목 줄을 찾지 못했어요. CSV, xls, xlsx 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
+  extension: 'CSV, xls, xlsx 파일만 넣을 수 있어요.',
+  unreadable:
+    '파일을 읽지 못했어요. 파일이 깨졌을 수 있어요. 은행 앱에서 다시 받거나 거래내역 표를 복사해 아래 칸에 붙여 넣어 주세요.',
+  no_table: '거래내역에서 표를 찾지 못했어요. CSV, xls, xlsx 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
+};
+
 const EMULATOR = 'http://127.0.0.1:8080';
 const PROJECT_PATH = 'projects/demo-gonggu-jangbu/databases/(default)/documents';
 
@@ -443,6 +457,91 @@ export async function clickDownload(page: Page): Promise<void> {
   const downloading = page.waitForEvent('download');
   await ux(page, K.downloadButton).click();
   await downloading;
+}
+
+// 아무 단추나 누르고 내려받기가 시작될 때까지 기다려 내려받기 객체를 돌려준다.
+export async function clickAndDownload(trigger: Locator): Promise<Download> {
+  const downloading = trigger.page().waitForEvent('download');
+  await trigger.click();
+  return downloading;
+}
+
+export async function downloadBytes(download: Download): Promise<Buffer> {
+  return readFileSync(await download.path());
+}
+
+// CSV 가 수식으로 읽히지 않게 앞에 붙인 작은따옴표를 뗀다.
+export function unguard(text: string): string {
+  return text.startsWith("'") ? text.slice(1) : text;
+}
+
+// 따옴표를 아는 쉼표 분리. 따옴표 안의 쉼표와 두 겹 따옴표를 처리한다.
+function splitCsvLine(line: string): string[] {
+  const chars = [...line];
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let index = 0; index < chars.length; index += 1) {
+    const char = chars[index] ?? '';
+    if (quoted) {
+      if (char === '"' && chars[index + 1] === '"') {
+        cell += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === ',') {
+      cells.push(cell);
+      cell = '';
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell);
+  return cells;
+}
+
+// 내려받은 CSV 를 빈 줄로 나뉜 묶음, 줄, 칸 순서로 나눈다. BOM 3바이트와 끝 줄바꿈은 뗀다.
+export function csvBlocks(bytes: Buffer): string[][][] {
+  const body = bytes.subarray(3).toString('utf8').replace(/\r\n$/, '');
+  return body.split('\r\n\r\n').map((block) => block.split('\r\n').map(splitCsvLine));
+}
+
+export type GridCell = { text: string; type: string };
+
+// 내려받은 xlsx 를 SheetJS 로 다시 읽어 시트마다 칸 글자와 칸 형식(t)의 격자로 만든다. 빈 칸은 글자 ''·형식 '' 이다.
+export function readXlsx(bytes: Buffer): { names: string[]; grids: Record<string, GridCell[][]> } {
+  const book = read(bytes, { type: 'buffer' });
+  const grids: Record<string, GridCell[][]> = {};
+  for (const name of book.SheetNames) {
+    const sheet = book.Sheets[name];
+    const ref = sheet?.['!ref'];
+    const grid: GridCell[][] = [];
+    if (sheet && ref) {
+      const range = utils.decode_range(ref);
+      for (let r = range.s.r; r <= range.e.r; r += 1) {
+        const row: GridCell[] = [];
+        for (let c = range.s.c; c <= range.e.c; c += 1) {
+          const cell = sheet[utils.encode_cell({ r, c })];
+          row.push(cell ? { text: String(cell.v ?? ''), type: cell.t } : { text: '', type: '' });
+        }
+        grid.push(row);
+      }
+    }
+    grids[name] = grid;
+  }
+  return { names: [...book.SheetNames], grids };
+}
+
+// 첫 행에서 그 머리의 열을 찾아 모든 행에서 뺀다. 그 머리가 없으면 그대로 돌려준다.
+export function withoutColumn(rows: string[][], header: string): string[][] {
+  const index = rows[0]?.indexOf(header) ?? -1;
+  if (index < 0) return rows;
+  return rows.map((row) => row.filter((_, column) => column !== index));
 }
 
 export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; body: string };
