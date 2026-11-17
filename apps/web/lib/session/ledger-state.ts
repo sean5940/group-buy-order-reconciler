@@ -10,6 +10,7 @@ import {
   type InputSource,
 } from '@/lib/analytics/events';
 import type { BankFormat } from '@/lib/bank/bank-format';
+import type { BankInput } from '@/lib/bank/bank-input';
 import { guessColumns, parseBankTable, toDeposits, type BankTable, type Deposit } from '@/lib/bank/parse-bank';
 // 엑셀 읽기 모듈은 import() 로만 불러 별도 청크로 둔다. 여기서는 타입만 쓴다.
 import type { WorkbookFailReason, WorkbookResult } from '@/lib/bank/read-workbook';
@@ -141,6 +142,14 @@ export interface LedgerState {
   pickerFor: string | null;
   /** 고르기에서 고른 주문자 이름 */
   pickerChoice: string | null;
+  /** 읽은 거래내역과 알아본 은행 꼴. 아직 안 넣었거나 읽지 못했으면 null 이다. */
+  bankInput: BankInput | null;
+  /** 주최자가 이름·금액 열을 직접 고쳤다. */
+  bankColumnsEdited: boolean;
+  /** 주최자가 폼 응답의 주문 열을 직접 건드렸다. */
+  formOrderColumnsTouched: boolean;
+  /** 이 주문표를 xlsx 로 이미 내려받았다. */
+  xlsxDownloadedThisRound: boolean;
 }
 
 const NO_PICKER = { pickerFor: null, pickerChoice: null } satisfies Partial<LedgerState>;
@@ -157,7 +166,7 @@ const NO_RECONCILE = {
   ...NO_PICKER,
 } satisfies Partial<LedgerState>;
 
-export const initialLedgerState: LedgerState = {
+export const INITIAL_LEDGER_STATE: LedgerState = {
   source: 'chat',
   chatFile: null,
   chatPaste: '',
@@ -174,6 +183,10 @@ export const initialLedgerState: LedgerState = {
   ...NO_RECONCILE,
   reconcileScrollRequest: 0,
   bankFocusRequest: 0,
+  bankInput: null,
+  bankColumnsEdited: false,
+  formOrderColumnsTouched: false,
+  xlsxDownloadedThisRound: false,
 };
 
 /**
@@ -356,7 +369,7 @@ export function pressWordmark(state: LedgerState): LedgerState {
   // 다음 형식 오류에서 「대화 파일 고르기」 로 포커스를 옮기지 않는다.
   return confirmed(state)
     ? {
-        ...initialLedgerState,
+        ...INITIAL_LEDGER_STATE,
         reconcileScrollRequest: state.reconcileScrollRequest,
         chatFocusRequest: state.chatFocusRequest,
         bankFocusRequest: state.bankFocusRequest,
@@ -406,7 +419,7 @@ function failBank(state: LedgerState, kind: BankError['kind'], format: BankForma
   const next = withNewBank(state, { ...input, error: { kind, from } });
   return {
     state: from === 'file' ? { ...next, bankFocusRequest: state.bankFocusRequest + 1 } : next,
-    event: bankParseFailedEvent(format),
+    event: bankParseFailedEvent(format, kind),
   };
 }
 
@@ -426,6 +439,7 @@ export function readBank(state: LedgerState, text: string, format: 'csv' | 'past
 const WORKBOOK_ERROR: Record<WorkbookFailReason, BankError['kind']> = {
   no_header: 'no_header',
   encrypted: 'encrypted',
+  no_table: 'no_table',
   unreadable: 'no_table',
 };
 
@@ -466,7 +480,7 @@ export function runReconcile(state: LedgerState, footer: string): { state: Ledge
   const events: AnalyticsEvent[] = [];
   if (!state.reconcileReported) {
     const targets = reminderTargets(result).length;
-    events.push(reconcileCompleteEvent(read.format, result.unmatched.length, targets));
+    events.push(reconcileCompleteEvent(read.format, 'none', result.unmatched.length, targets));
     const bucket = unpaidBucket(targets);
     if (bucket !== '0') events.push({ name: 'reminder_shown', params: { unpaid_bucket: bucket } });
   }

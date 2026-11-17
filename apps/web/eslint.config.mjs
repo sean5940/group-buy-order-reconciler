@@ -36,6 +36,23 @@ export default defineConfig([
     },
   },
   {
+    // lib 은 화면(components)을 모른다(CIC-0011). 상태·판정은 lib/session 에 두고 화면이 가져다 쓴다.
+    files: ['lib/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/components', '@/components/**', '**/components', '**/components/**'],
+              message: 'lib 은 components 를 import 하지 않는다(CIC-0011).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // 시험·스크립트는 Node fetch 로 에뮬레이터를 읽을 수 있다. 앱 코드(app·components·lib) 경계는 그대로다.
     files: ['test/**', 'e2e/**', 'scripts/**', 'playwright.config.ts'],
     rules: {

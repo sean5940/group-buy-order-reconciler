@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { track, type AnalyticsEvent } from '@/lib/analytics/events';
 import { BANK_FILE_ACCEPT, bankFormatOf } from '@/lib/bank/bank-format';
-import { loadWorkbookReader } from '@/lib/bank/load-workbook-reader';
+import { loadWorkbookReader } from '@/lib/sheet/load-sheet-modules';
 import { decodeBankFile } from '@/lib/bank/parse-bank';
 import type { WorkbookResult } from '@/lib/bank/read-workbook';
 import { footerLine } from '@/lib/reminder/reminder-text';
@@ -28,7 +28,7 @@ import {
   type BankError,
   type BankState,
   type LedgerState,
-} from './ledger-state';
+} from '@/lib/session/ledger-state';
 import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
 // UX-i2-01 bankerror 문구 넷.
