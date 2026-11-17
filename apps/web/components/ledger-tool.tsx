@@ -54,7 +54,7 @@ export function LedgerTool(props: { faq: ReactNode }): JSX.Element {
           </button>
           <Link
             href="/pricing/"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201PricingLink}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301PricingLink}
             className={`inline-flex min-h-11 items-center rounded-md px-2 font-semibold text-primary ${FOCUS_RING}`}
           >
             가격 안내

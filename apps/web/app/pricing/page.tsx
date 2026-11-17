@@ -40,7 +40,7 @@ export default function PricingPage(): JSX.Element {
           <span className="text-lg font-extrabold">공구장부</span>
           <Link
             href="/"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202ToolLink}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302ToolLink}
             className={`inline-flex min-h-11 items-center rounded-md px-2 font-semibold text-primary ${FOCUS_RING}`}
           >
             주문 정리로 돌아가기
@@ -50,14 +50,14 @@ export default function PricingPage(): JSX.Element {
       <main className="mx-auto flex max-w-160 flex-col gap-4 px-4 py-6">
         <PricingViewTracker />
         <div className="flex flex-col gap-2">
-          <h1 data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202PricingTitle} className="text-[1.375rem] leading-snug font-extrabold">
+          <h1 data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302PricingTitle} className="text-[1.375rem] leading-snug font-extrabold">
             가격 안내
           </h1>
           <p>구독이 열리기 전까지는 지금 있는 기능을 모두 무료로 써요.</p>
         </div>
         <section className="flex flex-col rounded-xl border bg-card p-4">
           <div className="flex flex-col gap-3 pb-4">
-            <h2 data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202FreeTitle} className="text-lg font-bold">
+            <h2 data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302FreeTitle} className="text-lg font-bold">
               지금 무료로 쓰는 기능
             </h2>
             <ul className="flex flex-col gap-2">
@@ -70,7 +70,7 @@ export default function PricingPage(): JSX.Element {
             </ul>
           </div>
           <div className="flex flex-col gap-3 border-t pt-4">
-            <h2 data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202PaidTitle} className="text-lg font-bold">
+            <h2 data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302PaidTitle} className="text-lg font-bold">
               구독으로 열릴 기능
             </h2>
             <ul className="flex flex-col gap-2">

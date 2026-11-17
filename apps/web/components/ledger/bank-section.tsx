@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
-import { FileText, TriangleExclamationPoint } from 'lucide-react';
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { FileText, Landmark, Lock, TriangleExclamationPoint } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { track, type AnalyticsEvent } from '@/lib/analytics/events';
-import { BANK_FAIL_MESSAGE, BANK_FILE_ACCEPT, bankFormatOf } from '@/lib/bank/bank-format';
+import { BANK_FAIL_MESSAGE, BANK_FILE_ACCEPT, bankFormatOf, type BankFailReason } from '@/lib/bank/bank-format';
 import { loadWorkbookReader } from '@/lib/sheet/load-sheet-modules';
 import { decodeBankFile } from '@/lib/bank/parse-bank';
 import type { WorkbookResult } from '@/lib/bank/read-workbook';
@@ -81,15 +81,17 @@ function readPasteOnBlur(): void {
   if (shouldReadPaste(bank)) applyRead(readBank(getLedgerState(), bank.pasteText, 'paste'));
 }
 
-function BankErrorText(props: { children: ReactNode }): JSX.Element {
+// 암호 걸린 파일만 자물쇠 아이콘이고 나머지 넷은 경고 삼각형이다(UX-i3-01 error).
+function BankErrorText(props: { kind: BankFailReason }): JSX.Element {
+  const Icon = props.kind === 'encrypted' ? Lock : TriangleExclamationPoint;
   return (
     <p
       role="alert"
-      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankError}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankError}
       className="flex items-start gap-2 text-sm text-status-unpaid"
     >
-      <TriangleExclamationPoint aria-hidden className="mt-0.5 size-4 shrink-0" />
-      {props.children}
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      {BANK_FAIL_MESSAGE[props.kind]}
     </p>
   );
 }
@@ -141,19 +143,33 @@ function ColumnSelect(props: {
   );
 }
 
-function ReadTable(props: { bank: BankState; reconciled: boolean }): JSX.Element | null {
-  const { bank, reconciled } = props;
+// 은행 꼴을 알아봤을 때만 열 고르기 바로 위에 둔다. 열을 바꿔도 읽을 때 알아본 꼴이라 그대로 남는다.
+function BankPresetNotice(props: { label: string }): JSX.Element {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
+      <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankPreset} className="flex items-center gap-2 font-bold">
+        <Landmark aria-hidden className="size-5 shrink-0" />
+        {props.label} 거래내역으로 알아봤어요
+      </p>
+      <p className="text-sm text-muted-foreground">입금자명 열과 입금액 열을 미리 골라 두었어요. 다르면 바꿔 주세요.</p>
+    </div>
+  );
+}
+
+function ReadTable(props: { bank: BankState; presetLabel: string | null; reconciled: boolean }): JSX.Element | null {
+  const { bank, presetLabel, reconciled } = props;
   if (bank.read === null) return null;
   const { columns, rows } = bank.read.table;
   return (
     <div className="flex flex-col gap-3">
       <p className="font-semibold">거래내역 {rows.length}건을 읽었어요</p>
+      {presetLabel !== null && <BankPresetNotice label={presetLabel} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <ColumnSelect
           id="name-column"
           label="입금자명 열"
-          groupKey={UX_KEYS.groupBuyOrderReconcilerI201NameColumn}
-          labelKey={UX_KEYS.groupBuyOrderReconcilerI201NameColumnLabel}
+          groupKey={UX_KEYS.groupBuyOrderReconcilerI301NameColumn}
+          labelKey={UX_KEYS.groupBuyOrderReconcilerI301NameColumnLabel}
           value={bank.nameCol}
           columns={columns}
           onChange={(index) => chooseColumn('nameCol', index)}
@@ -161,8 +177,8 @@ function ReadTable(props: { bank: BankState; reconciled: boolean }): JSX.Element
         <ColumnSelect
           id="amount-column"
           label="입금액 열"
-          groupKey={UX_KEYS.groupBuyOrderReconcilerI201AmountColumn}
-          labelKey={UX_KEYS.groupBuyOrderReconcilerI201AmountColumnLabel}
+          groupKey={UX_KEYS.groupBuyOrderReconcilerI301AmountColumn}
+          labelKey={UX_KEYS.groupBuyOrderReconcilerI301AmountColumnLabel}
           value={bank.amountCol}
           columns={columns}
           onChange={(index) => chooseColumn('amountCol', index)}
@@ -172,7 +188,7 @@ function ReadTable(props: { bank: BankState; reconciled: boolean }): JSX.Element
       <Button
         type="button"
         variant={reconciled ? 'outline' : 'default'}
-        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReconcileButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ReconcileButton}
         className="w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
         disabled={!canReconcile(bank)}
         onClick={startReconcile}
@@ -185,7 +201,7 @@ function ReadTable(props: { bank: BankState; reconciled: boolean }): JSX.Element
 
 // ③ 단계: 거래내역 파일이나 붙여 넣은 표를 읽고 입금자명·입금액 열을 고른다.
 export function BankSection(): JSX.Element {
-  const { bank, bankFocusRequest, reconciled } = useLedgerState();
+  const { bank, bankInput, bankFocusRequest, reconciled } = useLedgerState();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileButtonRef = useRef<HTMLButtonElement>(null);
   // 처음 그릴 때의 요청 번호. 가격 안내에 다녀와 다시 그릴 때는 포커스를 옮기지 않는다.
@@ -201,11 +217,11 @@ export function BankSection(): JSX.Element {
   return (
     <section
       aria-labelledby="bank-title"
-      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankSection}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankSection}
       className="flex flex-col gap-4 rounded-xl border bg-card p-4"
     >
       <div className="flex flex-col gap-1">
-        <h2 id="bank-title" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankTitle} className="text-lg font-bold">
+        <h2 id="bank-title" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankTitle} className="text-lg font-bold">
           입금 대조
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -220,7 +236,8 @@ export function BankSection(): JSX.Element {
             type="button"
             variant="outline"
             aria-describedby="bank-file-help"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankFile}
+            aria-invalid={fileError !== null || undefined}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankFile}
             className={cn(fileError && 'border-2 border-status-unpaid')}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -241,14 +258,14 @@ export function BankSection(): JSX.Element {
             if (file) void readBankFile(file);
           }}
         />
-        <div id="bank-file-help">{fileError && <BankErrorText>{BANK_FAIL_MESSAGE[fileError.kind]}</BankErrorText>}</div>
+        <div id="bank-file-help">{fileError && <BankErrorText kind={fileError.kind} />}</div>
       </div>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="bank-paste">또는 거래내역 붙여 넣기</Label>
         <Textarea
           id="bank-paste"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankPaste}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankPaste}
           placeholder="거래일시, 보낸분, 입금액이 든 표를 그대로 붙여 넣기"
           aria-invalid={pasteError !== null || undefined}
           aria-describedby="bank-help"
@@ -259,7 +276,7 @@ export function BankSection(): JSX.Element {
           }}
           onBlur={readPasteOnBlur}
         />
-        <div id="bank-help">{pasteError && <BankErrorText>{BANK_FAIL_MESSAGE[pasteError.kind]}</BankErrorText>}</div>
+        <div id="bank-help">{pasteError && <BankErrorText kind={pasteError.kind} />}</div>
       </div>
 
       {bank.loading && (
@@ -268,7 +285,7 @@ export function BankSection(): JSX.Element {
         </p>
       )}
 
-      <ReadTable bank={bank} reconciled={reconciled !== null} />
+      <ReadTable bank={bank} presetLabel={bankInput?.preset?.preset.label ?? null} reconciled={reconciled !== null} />
     </section>
   );
 }
