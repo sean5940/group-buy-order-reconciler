@@ -38,8 +38,10 @@ export function suggestOrderers(result: ReconcileResult): Readonly<Record<string
     const found = candidates
       .filter((orderer) => isSimilarName(deposit.name, orderer.name))
       .map((orderer) => {
-        const remaining = Math.abs(remainingAmount(orderer));
-        return { name: orderer.name, remaining, sameAmount: remaining === deposit.amount };
+        // 금액 같음은 ADR-0002 2.2 대로 부호 있는 남은 금액으로 본다. 더 낸 주문자는 음수라 같을 수 없다.
+        // 화면에는 「불일치 N원」 으로 크기만 보이므로 remaining 은 절댓값이다.
+        const signed = remainingAmount(orderer);
+        return { name: orderer.name, remaining: Math.abs(signed), sameAmount: signed === deposit.amount };
       });
     if (found.length === 0) continue;
     // Array.prototype.sort 는 안정 정렬이라 금액이 같은 후보끼리는 주문표 순서가 남는다.

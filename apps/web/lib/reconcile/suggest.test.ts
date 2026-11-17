@@ -63,11 +63,11 @@ describe('suggestOrderers', () => {
     expect(suggestOrderers(result).d1?.map((suggestion) => suggestion.name)).toEqual(['라민지', '가민지', '나민지']);
   });
 
-  it('더 낸 금액 불일치 주문자는 남은 금액의 절댓값으로 후보에 오른다', () => {
+  it('더 낸 금액 불일치 주문자는 더 낸 금액을 보이지만 입금액과 같아도 금액 같음이 아니다', () => {
     const sheet = sheetOf(['박서준', 62000]);
     const result = reconcile(sheet, [depositOf('d1', '박서준', 70000), depositOf('d2', '서준', 8000)], {});
 
-    expect(suggestOrderers(result)).toEqual({ d2: [{ name: '박서준', remaining: 8000, sameAmount: true }] });
+    expect(suggestOrderers(result)).toEqual({ d2: [{ name: '박서준', remaining: 8000, sameAmount: false }] });
   });
 
   it('입금 완료 주문자는 이름이 비슷해도 후보가 아니다', () => {

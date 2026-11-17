@@ -47,33 +47,41 @@ function applyRead(read: { state: LedgerState; event: AnalyticsEvent | null }): 
   if (read.event) track(read.event);
 }
 
-// 엑셀 청크를 받지 못하면 읽지 못한 파일로 친다. 다음 시도는 청크를 다시 받는다.
+// 엑셀 청크를 받지 못하거나 읽다가 예외가 나면 읽지 못한 파일로 친다. 다음 시도는 청크를 다시 받는다.
 function readExcel(bytes: ArrayBuffer): Promise<WorkbookResult> {
-  return loadWorkbookReader().then(
-    (reader) => reader.readBankWorkbook(bytes),
-    (): WorkbookResult => ({ ok: false, reason: 'unreadable' }),
-  );
+  return loadWorkbookReader()
+    .then((reader) => reader.readBankWorkbook(bytes))
+    .catch((): WorkbookResult => ({ ok: false, reason: 'unreadable' }));
 }
 
+// 읽기는 비동기라 느린 엑셀을 고른 뒤 다른 파일을 고르면 늦게 끝난 쪽이 결과를 덮을 수 있다.
+// 마지막으로 고른 파일의 읽기만 상태에 반영한다.
+let latestBankRead = 0;
+
 async function readBankFile(file: File): Promise<void> {
+  const readId = ++latestBankRead;
   const format = bankFormatOf(file.name);
   if (format !== 'csv' && format !== 'xls' && format !== 'xlsx') {
     applyRead(rejectBankFile(getLedgerState(), file.name));
     return;
   }
   const timer = window.setTimeout(() => {
+    if (readId !== latestBankRead) return;
     updateLedgerState((s) => ({ ...s, bank: { ...s.bank, loading: true } }));
   }, LOADING_DELAY_MS);
-  // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 바이트로 넘겨 표를 찾지 못한 오류로 끝낸다.
-  const bytes = await file.arrayBuffer().catch(() => new ArrayBuffer(0));
-  if (format === 'csv') {
+  try {
+    // 고른 뒤 지워졌거나 옮겨진 파일은 읽기가 실패한다. 빈 바이트로 넘겨 표를 찾지 못한 오류로 끝낸다.
+    const bytes = await file.arrayBuffer().catch(() => new ArrayBuffer(0));
+    if (format === 'csv') {
+      const text = decodeBankFile(bytes);
+      if (readId === latestBankRead) applyRead(readBank(getLedgerState(), text, 'csv', file.name));
+      return;
+    }
+    const result = await readExcel(bytes);
+    if (readId === latestBankRead) applyRead(readWorkbook(getLedgerState(), result, format, file.name));
+  } finally {
     window.clearTimeout(timer);
-    applyRead(readBank(getLedgerState(), decodeBankFile(bytes), 'csv', file.name));
-    return;
   }
-  const result = await readExcel(bytes);
-  window.clearTimeout(timer);
-  applyRead(readWorkbook(getLedgerState(), result, format, file.name));
 }
 
 function readPasteOnBlur(): void {
