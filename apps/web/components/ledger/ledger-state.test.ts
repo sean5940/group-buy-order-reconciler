@@ -4,14 +4,22 @@ import { describe, expect, it } from 'vitest';
 import {
   applyOutcome,
   canProcess,
+  canReconcile,
+  initialBankState,
   initialLedgerState,
   loadingVisible,
+  pasteBank,
   pasteChat,
   pickChatFile,
   pressReset,
   pressWordmark,
   processChat,
+  readBank,
+  reconcileResultOf,
+  resultGroups,
+  runReconcile,
   shouldConfirmLeave,
+  shouldReadPaste,
   summaryOf,
   type ChatFile,
   type LedgerState,
@@ -120,5 +128,69 @@ describe('다시 넣기와 떠나기 확인', () => {
   it('주문표가 있을 때만 떠나기 확인을 건다', () => {
     expect(shouldConfirmLeave(resultState())).toBe(true);
     expect(shouldConfirmLeave(pressReset(resultState()))).toBe(false);
+  });
+});
+
+const BANK_CSV = fixture('bank.csv');
+
+// 표본 거래내역으로 대조까지 마친 화면.
+function reconciledState(): LedgerState {
+  return runReconcile(readBank(resultState(), BANK_CSV, 'csv_file').state).state;
+}
+
+describe('거래내역 넣기와 대조', () => {
+  it('거래내역을 읽으면 7행 표가 생기고 보낸분·입금액 열을 미리 고른다', () => {
+    const { state, event } = readBank(resultState(), BANK_CSV, 'csv_file');
+    expect(event).toBeNull();
+    expect(state.bank.read?.table.rows).toHaveLength(7);
+    expect(state.bank.read?.table.columns[state.bank.nameCol ?? -1]).toBe('보낸분');
+    expect(state.bank.read?.table.columns[state.bank.amountCol ?? -1]).toBe('입금액');
+  });
+
+  it('표를 찾지 못하면 오류를 켜고 넣은 방법이 담긴 bank_parse_failed 를 만든다', () => {
+    const { state, event } = readBank(resultState(), '오늘 저녁 입금 확인 부탁', 'pasted_table');
+    expect(state.bank.error).toBe(true);
+    expect(event).toEqual({ name: 'bank_parse_failed', params: { bank_format: 'pasted_table' } });
+  });
+
+  it('이미 읽은 붙여 넣은 글은 칸을 벗어나도 다시 읽지 않는다', () => {
+    const typed = pasteBank(resultState(), '오늘 저녁 입금 확인 부탁');
+    expect(shouldReadPaste(typed.bank)).toBe(true);
+    const read = readBank(typed, typed.bank.pasteText, 'pasted_table').state;
+    expect(shouldReadPaste(read.bank)).toBe(false);
+  });
+
+  it('입금자명 열과 입금액 열을 서로 다르게 둘 다 골라야 대조가 눌린다', () => {
+    const { bank } = readBank(resultState(), BANK_CSV, 'csv_file').state;
+    expect(canReconcile(bank)).toBe(true);
+    expect(canReconcile({ ...bank, amountCol: null })).toBe(false);
+    expect(canReconcile({ ...bank, amountCol: bank.nameCol })).toBe(false);
+  });
+
+  it('입금 맞춰 보기를 두 번 눌러도 reconcile_complete 는 처음 한 번만 만든다', () => {
+    const first = runReconcile(readBank(resultState(), BANK_CSV, 'csv_file').state);
+    expect(first.event).toEqual({
+      name: 'reconcile_complete',
+      params: { bank_format: 'csv_file', unmatched_bucket: '1-3' },
+    });
+    expect(reconcileResultOf(first.state)).not.toBeNull();
+    expect(runReconcile(first.state).event).toBeNull();
+  });
+
+  it('주문표를 새로 만들면 거래내역·대조 결과·보고 기록이 지워진다', () => {
+    const again = applyOutcome(reconciledState(), processChat(ANDROID_CHAT, PRODUCTS), '붙여 넣은 대화');
+    expect(again.bank).toEqual(initialBankState);
+    expect(again.reconciled).toBeNull();
+    expect(again.reconcileReported).toBe(false);
+  });
+
+  it('대조 결과 묶음은 주인 없는 입금·금액 불일치·미입금·입금 완료 순서이고 0건 묶음은 빠진다', () => {
+    const statuses = (state: LedgerState) => {
+      const result = reconcileResultOf(state);
+      return result === null ? null : resultGroups(result).map((group) => group.status);
+    };
+    expect(statuses(reconciledState())).toEqual(['unmatched', 'mismatch', 'unpaid', 'paid']);
+    // 최유나엄마(d5) 입금을 최유나에게 이으면 미입금이 0건이 된다.
+    expect(statuses({ ...reconciledState(), links: { d5: '최유나' } })).toEqual(['unmatched', 'mismatch', 'paid']);
   });
 });

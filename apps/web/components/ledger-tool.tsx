@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { useEffect, type JSX } from 'react';
 import { Lock } from 'lucide-react';
 
+import { BankSection } from '@/components/ledger/bank-section';
 import { IntakeSection } from '@/components/ledger/intake-section';
 import { pressWordmark, shouldConfirmLeave } from '@/components/ledger/ledger-state';
 import { updateLedgerState, useLedgerState } from '@/components/ledger/ledger-store';
 import { NeedsCheckSection } from '@/components/ledger/needs-check-section';
 import { OrderSection } from '@/components/ledger/order-section';
+import { ReconcileSection } from '@/components/ledger/reconcile-section';
 import { SummaryBar } from '@/components/ledger/summary-bar';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -67,6 +69,8 @@ export function LedgerTool(): JSX.Element {
         {resultSheet ? <SummaryBar /> : <IntakeSection />}
         {resultSheet && <OrderSection sheet={resultSheet} />}
         {state.sheet && <NeedsCheckSection items={state.sheet.needsCheck} />}
+        {resultSheet && <BankSection />}
+        {resultSheet && <ReconcileSection />}
       </main>
     </>
   );
