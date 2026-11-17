@@ -10,6 +10,7 @@ const REASON_LABELS: Record<NeedsCheckReason, string> = {
   unknown_product: '상품표에 없는 상품',
   no_quantity: '수량 없음',
   change_or_cancel: '변경·취소 문장',
+  option_mismatch: '상품표와 다른 옵션',
 };
 
 // 주문표에 넣지 않은 메시지 목록. 0건이면 그리지 않는다.

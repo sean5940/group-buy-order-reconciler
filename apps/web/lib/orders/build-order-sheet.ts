@@ -1,8 +1,9 @@
 // ADR-0001 6절 시그니처. 대화 메시지를 조각으로 나눠 상품표와 맞춰 보고 사람별 주문표와 확인 필요 목록을 만든다.
 import type { ParsedChat } from '@/lib/chat/parse-kakao';
+import type { FormTable } from '@/lib/form/parse-form';
 import type { ProductRow } from '@/lib/products/parse-product-table';
 
-export type NeedsCheckReason = 'unknown_product' | 'no_quantity' | 'change_or_cancel';
+export type NeedsCheckReason = 'unknown_product' | 'no_quantity' | 'change_or_cancel' | 'option_mismatch';
 
 export interface OrderLine {
   product: string;
@@ -22,6 +23,13 @@ export interface NeedsCheckItem {
   sentAt: string;
   text: string;
   reason: NeedsCheckReason;
+  /** 폼 응답 열 제목 */
+  column?: string;
+}
+
+export interface FormSelection {
+  nameColumn: number;
+  orderColumns: readonly number[];
 }
 
 export interface OptionTotal {
@@ -101,6 +109,20 @@ function readPiece(rawPiece: string, catalog: CatalogRow[]): PieceResult {
   }
   const quantity = readQuantity(piece, found);
   return quantity === null ? { kind: 'check', reason: 'no_quantity' } : { kind: 'order', row: found, quantity };
+}
+
+/** ADR-0002 6절 스텁. 몸은 TASK-1/TASK-2 가 채운다. */
+export function buildOrderSheetFromForm(
+  _table: FormTable,
+  _selection: FormSelection,
+  _products: ProductRow[],
+): OrderSheet {
+  return { orderers: [], optionTotals: [], grandTotal: 0, needsCheck: [], messageCount: 0, productCount: 0, confirmedMessageCount: 0 };
+}
+
+/** ADR-0002 6절 스텁. 맞춘 단위 숫자를 돌려주는 몸은 TASK-1/TASK-2 가 채운다. */
+export function unitTokens(_fragment: string): string[] {
+  return [];
 }
 
 export function buildOrderSheet(chat: ParsedChat, products: ProductRow[]): OrderSheet {

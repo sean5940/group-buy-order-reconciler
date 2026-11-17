@@ -2,7 +2,7 @@
 import type { Deposit } from '@/lib/bank/parse-bank';
 import type { OrderSheet } from '@/lib/orders/build-order-sheet';
 
-export type ReconcileStatus = 'paid' | 'unpaid' | 'mismatch';
+export type ReconcileStatus = 'paid' | 'unpaid' | 'mismatch' | 'amount_check';
 
 export interface OrdererResult {
   name: string;
@@ -28,6 +28,16 @@ export function normalizeName(name: string): string {
 function statusOf(orderTotal: number, paidTotal: number): ReconcileStatus {
   if (paidTotal === orderTotal) return 'paid';
   return paidTotal === 0 ? 'unpaid' : 'mismatch';
+}
+
+/** 아직 받지 못한 금액. */
+export function remainingAmount(orderer: OrdererResult): number {
+  return orderer.orderTotal - orderer.paidTotal;
+}
+
+/** ADR-0002 6절 스텁. 몸은 TASK-1/TASK-2 가 채운다. */
+export function reminderTargets(_result: ReconcileResult): OrdererResult[] {
+  return [];
 }
 
 export function reconcile(sheet: OrderSheet, deposits: Deposit[], links: ManualLinks): ReconcileResult {

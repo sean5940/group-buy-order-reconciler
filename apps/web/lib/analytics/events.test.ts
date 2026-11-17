@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { parseKakaoChat } from '@/lib/chat/parse-kakao';
+import { chatFormatParam, parseKakaoChat } from '@/lib/chat/parse-kakao';
 import { buildOrderSheet } from '@/lib/orders/build-order-sheet';
 import { parseProductTable } from '@/lib/products/parse-product-table';
 
@@ -11,8 +11,11 @@ import {
   countBucket,
   gtagArgs,
   peopleBucket,
+  pricingTrigger,
   ratioBucket,
+  suggestBucket,
   unmatchedBucket,
+  unpaidBucket,
   type AnalyticsEvent,
 } from './events';
 
@@ -41,6 +44,14 @@ describe('버킷', () => {
     expect([0, 1, 3, 4, 10, 11].map(unmatchedBucket)).toEqual(['0', '1-3', '1-3', '4-10', '4-10', '11+']);
   });
 
+  it('미입금 주문자 수는 0 이면 0, 3 까지 1-3, 10 까지 4-10, 11 부터 11+ 로 나뉜다', () => {
+    expect([0, 1, 3, 4, 10, 11].map(unpaidBucket)).toEqual(['0', '1-3', '1-3', '4-10', '4-10', '11+']);
+  });
+
+  it('유사 이름 제안 수는 1 부터 3 까지 1-3, 10 까지 4-10, 11 부터 11+ 로 나뉜다', () => {
+    expect([1, 3, 4, 10, 11].map(suggestBucket)).toEqual(['1-3', '1-3', '4-10', '4-10', '11+']);
+  });
+
   it('비율은 정수 곱셈으로 경계를 가른다: 3÷10 은 30% 라 11-30 이고 1÷10 은 10% 라 1-10 이다', () => {
     expect(ratioBucket(3, 10)).toBe('11-30');
     expect(ratioBucket(1, 10)).toBe('1-10');
@@ -53,12 +64,40 @@ describe('버킷', () => {
   });
 });
 
+describe('pricingTrigger', () => {
+  it('쿼리에 from=limit_30 이 있으면 앞 물음표가 있든 없든 limit_30 이다', () => {
+    expect(pricingTrigger('?from=limit_30')).toBe('limit_30');
+    expect(pricingTrigger('from=limit_30')).toBe('limit_30');
+  });
+
+  it('쿼리가 비었거나 from 값이 다르면 nav 다', () => {
+    expect(pricingTrigger('')).toBe('nav');
+    expect(pricingTrigger('?from=x')).toBe('nav');
+    expect(pricingTrigger('?utm_source=reminder_footer')).toBe('nav');
+  });
+});
+
+describe('chatFormatParam', () => {
+  it('영어 모바일·영어 PC 형식은 en_txt 로 묶인다', () => {
+    expect(chatFormatParam('en_mobile_txt')).toBe('en_txt');
+    expect(chatFormatParam('en_pc_txt')).toBe('en_txt');
+  });
+
+  it('한국어 세 형식과 unknown 은 같은 이름으로 나간다', () => {
+    expect((['mobile_txt', 'pc_txt', 'pc_csv', 'unknown'] as const).map(chatFormatParam)).toEqual(['mobile_txt', 'pc_txt', 'pc_csv', 'unknown']);
+  });
+});
+
 describe('chatParsedEvent', () => {
   it('표본 대화는 mobile_txt, 주문 행 7개는 1-10, 확인 필요 3÷(7+3) 은 11-30 으로 담는다', () => {
     expect(chatParsedEvent('mobile_txt', sampleSheet())).toEqual({
       name: 'chat_parsed',
       params: { format: 'mobile_txt', orders_bucket: '1-10', needs_check_ratio_bucket: '11-30' },
     });
+  });
+
+  it('영어 PC 형식으로 읽은 대화는 형식을 en_txt 로 담는다', () => {
+    expect(chatParsedEvent('en_pc_txt', null).params.format).toBe('en_txt');
   });
 
   it('읽은 주문표가 없는 unknown 형식은 주문 0, 비율 0 으로 담는다', () => {
@@ -91,14 +130,26 @@ describe('gtagArgs', () => {
 });
 
 describe('ALLOWED_PARAM_VALUES', () => {
-  it('이벤트마다 analytics-spec 1절의 고정 값과 같다', () => {
+  it('이벤트 17개 모두 analytics-spec 1절의 고정 값과 같다', () => {
     expect(ALLOWED_PARAM_VALUES).toEqual({
       order_sheet_download: ['csv', '1-10', '11-30', '31+'],
-      chat_parsed: ['mobile_txt', 'unknown', '0', '1-10', '11-30', '31+'],
-      reconcile_complete: ['csv_file', 'pasted_table', '0', '1-3', '4-10', '11+'],
-      bank_parse_failed: ['csv_file', 'pasted_table'],
-      pricing_view: ['nav'],
+      chat_parsed: ['mobile_txt', 'pc_txt', 'pc_csv', 'en_txt', 'unknown', '0', '1-10', '11-30', '31+'],
+      form_parsed: ['form_csv', 'unknown', '0', '1-10', '11-30', '31+'],
+      input_processed: ['chat', 'form'],
+      input_unreadable: ['chat', 'form'],
+      reconcile_complete: ['csv', 'xls', 'xlsx', 'paste', '0', '1-3', '4-10', '11+'],
+      bank_parse_failed: ['csv', 'xls', 'xlsx', 'paste', 'unknown'],
+      name_suggest_shown: ['1-3', '4-10', '11+'],
+      name_suggest_accept: [],
+      reminder_shown: ['1-3', '4-10', '11+'],
+      reminder_copy: ['on', 'off', '1-3', '4-10', '11+'],
+      footer_first_visit: [],
+      pricing_view: ['nav', 'limit_30'],
+      limit_pricing_view: [],
+      upgrade_click: [],
       preregister_submit: [],
+      limit_preregister_submit: [],
     });
+    expect(Object.keys(ALLOWED_PARAM_VALUES)).toHaveLength(17);
   });
 });
