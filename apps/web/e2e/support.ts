@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import type { APIRequestContext, BrowserContext, Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import iconv from 'iconv-lite';
 
 import { UX_KEYS } from '../lib/ux-keys';
@@ -392,3 +392,81 @@ export async function readPreregistrations(request: APIRequestContext): Promise<
 }
 
 export const PREREGISTER_PATH = '/documents/preregistrations';
+
+// 기대하는 이벤트 한 줄. 매개변수가 없는 이벤트는 빈 객체다.
+export function evt(name: string, params: Record<string, unknown> = {}): TrackedEvent {
+  return { name, params };
+}
+
+// 「내려받기」 버튼을 누르고 내려받기가 시작될 때까지 기다린다.
+export async function clickDownload(page: Page): Promise<void> {
+  const downloading = page.waitForEvent('download');
+  await ux(page, K.downloadButton).click();
+  await downloading;
+}
+
+export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; body: string };
+
+// 컨텍스트 안 모든 페이지의 요청을 모은다. 본문은 UTF-8 글로 푼다.
+export function recordContextRequests(context: BrowserContext): RequestRecord[] {
+  const records: RequestRecord[] = [];
+  context.on('request', (request) => {
+    let decodedUrl = request.url();
+    try {
+      decodedUrl = decodeURIComponent(request.url());
+    } catch {
+      // 퍼센트 부호가 깨진 URL 은 원문을 그대로 둔다.
+    }
+    records.push({
+      url: request.url(),
+      decodedUrl,
+      resourceType: request.resourceType(),
+      body: request.postDataBuffer()?.toString('utf8') ?? '',
+    });
+  });
+  return records;
+}
+
+// URL 원문·퍼센트 디코딩 값·본문 가운데 어디든 term 이 들었으면 `term -> url` 로 모은다.
+export function leaks(records: readonly RequestRecord[], terms: readonly string[]): string[] {
+  return terms.flatMap((term) =>
+    records
+      .filter(
+        (record) => record.url.includes(term) || record.decodedUrl.includes(term) || record.body.includes(term),
+      )
+      .map((record) => `${term} -> ${record.url.slice(0, 200)}`),
+  );
+}
+
+// 자원 종류가 script 이고 출처가 origin 과 다른 요청의 호스트.
+export function foreignScriptHosts(records: readonly RequestRecord[], origin: string): string[] {
+  return records
+    .filter((record) => record.resourceType === 'script' && new URL(record.url).origin !== origin)
+    .map((record) => new URL(record.url).hostname);
+}
+
+// 이름이나 매개변수 값이 EVENT_PARAMS 표에 없는 이벤트를 `이름.키=값` 으로 모은다. 이름이 표에 없으면 이름만 적는다.
+export function badEventValues(events: readonly TrackedEvent[]): string[] {
+  return events.flatMap((event) => {
+    const allowed = EVENT_PARAMS[event.name];
+    if (!allowed) return [event.name];
+    return Object.entries(event.params)
+      .filter(([key, value]) => !(allowed[key] ?? []).includes(String(value)))
+      .map(([key, value]) => `${event.name}.${key}=${String(value)}`);
+  });
+}
+
+// 시험 설정과 같은 값으로 저장소가 빈 새 브라우저 컨텍스트를 만든다(browser.newContext() 는 프로젝트 use 를 받지 않는다).
+export async function freshContext(browser: Browser): Promise<BrowserContext> {
+  return browser.newContext({
+    baseURL: SITE_ORIGIN,
+    viewport: { width: 390, height: 844 },
+    timezoneId: 'Asia/Seoul',
+    locale: 'ko-KR',
+    acceptDownloads: true,
+  });
+}
+
+export async function consentValue(page: Page): Promise<string | null> {
+  return page.evaluate(() => localStorage.getItem('gonggu-jangbu.consent'));
+}
