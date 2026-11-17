@@ -3,6 +3,7 @@ import {
   bankParseFailedEvent,
   chatParsedEvent,
   countBucket,
+  peopleBucket,
   reconcileCompleteEvent,
   suggestBucket,
   unpaidBucket,
@@ -161,7 +162,7 @@ export interface LedgerState {
 
 const NO_PICKER = { pickerFor: null, pickerChoice: null } satisfies Partial<LedgerState>;
 
-// 주문표를 새로 만들거나 ① 단계로 돌아가면 거래내역·대조 결과·보고 기록을 지운다.
+// 주문표를 새로 만들거나 ① 단계로 돌아가면 거래내역·대조 결과·보고 기록과 xlsx 내려받기 표시를 지운다.
 const NO_RECONCILE = {
   links: {},
   resetArmed: false,
@@ -172,6 +173,7 @@ const NO_RECONCILE = {
   reminder: null,
   bankInput: null,
   bankColumnsEdited: false,
+  xlsxDownloadedThisRound: false,
   ...NO_PICKER,
 } satisfies Partial<LedgerState>;
 
@@ -368,6 +370,19 @@ export function applyOutcome(state: LedgerState, outcome: ProcessOutcome, source
         stage: outcome.kind === 'sheet' ? 'result' : 'intake',
       };
   }
+}
+
+/** xlsx 를 내려받았다는 표시만 켠다. 이 표시가 켜져 있는 동안에만 구독 안내 줄을 그린다. */
+export function markXlsxDownloaded(state: LedgerState): LedgerState {
+  return { ...state, xlsxDownloadedThisRound: true };
+}
+
+/** xlsx 를 내려받은 직후 보낼 이벤트. 형식을 담은 order_sheet_download 가 먼저이고 판정용 order_sheet_xlsx_download 가 뒤따른다. */
+export function xlsxDownloadEvents(sheet: OrderSheet): AnalyticsEvent[] {
+  return [
+    { name: 'order_sheet_download', params: { format: 'xlsx', people_bucket: peopleBucket(sheet.orderers.length) } },
+    { name: 'order_sheet_xlsx_download', params: {} },
+  ];
 }
 
 /** 단계를 접은 한 줄 요약. 주문표가 없으면 null 이다. */
