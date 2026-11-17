@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { pricingTrigger, track, type PricingTrigger } from '@/lib/analytics/events';
+import { preregisterSubmitEvents } from '@/lib/limits';
 import { submitPreregistration } from '@/lib/preregister/submit';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -56,10 +57,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
     if (next === 'done') {
       setDoneEmail(value);
       // 이메일은 매개변수에 넣지 않는다(UX-02 done).
-      track({ name: 'preregister_submit', params: {} });
-      if ((props.entry ?? pricingTrigger(window.location.search)) === 'limit_30') {
-        track({ name: 'limit_preregister_submit', params: {} });
-      }
+      preregisterSubmitEvents(props.entry ?? pricingTrigger(window.location.search)).forEach(track);
     } else if (next === 'invalid') {
       inputRef.current?.focus();
     }

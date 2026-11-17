@@ -21,6 +21,7 @@ import {
   linkCandidates,
   linkDeposit,
   loadingVisible,
+  markXlsxDownloaded,
   pasteBank,
   pasteChat,
   pickChatFile,
@@ -42,6 +43,7 @@ import {
   togglePicker,
   unlinkDeposits,
   visibleReminder,
+  xlsxDownloadEvents,
   type ChatFile,
   type LedgerState,
   type ProcessOutcome,
@@ -361,6 +363,50 @@ const BANK_CSV = fixture('bank.csv');
 function reconciledState(): LedgerState {
   return reconcileNow(readBank(resultState(), BANK_CSV, 'csv').state).state;
 }
+
+describe('xlsx 내려받기 표시', () => {
+  it('내려받은 표시를 켜면 다른 칸은 그대로다', () => {
+    const before = resultState();
+
+    expect(markXlsxDownloaded(before)).toEqual({ ...before, xlsxDownloadedThisRound: true });
+  });
+
+  it('표시가 켜진 뒤 새 주문표를 만들면 표시가 꺼진다', () => {
+    const marked = markXlsxDownloaded(resultState());
+
+    const next = applyOutcome(marked, processChat(ANDROID_CHAT, PRODUCTS), '붙여 넣은 대화');
+
+    expect(next.xlsxDownloadedThisRound).toBe(false);
+  });
+
+  it('표시가 켜진 뒤 파일 다시 넣기를 누르면 표시가 꺼진다', () => {
+    expect(pressReset(markXlsxDownloaded(resultState())).xlsxDownloadedThisRound).toBe(false);
+  });
+
+  it('표시가 켜진 뒤 같은 주문표에 거래내역을 읽어도 표시가 켜진 채다', () => {
+    const marked = markXlsxDownloaded(resultState());
+
+    expect(readBank(marked, BANK_CSV, 'csv').state.xlsxDownloadedThisRound).toBe(true);
+  });
+
+  it('손으로 이은 입금이 있어 파일 다시 넣기 첫 누름이 확인 문구만 켤 때는 표시가 켜진 채다', () => {
+    const linked = { ...markXlsxDownloaded(resultState()), links: { d5: '최유나' } };
+
+    expect(pressReset(linked).xlsxDownloadedThisRound).toBe(true);
+  });
+});
+
+describe('xlsxDownloadEvents', () => {
+  it('xlsx 형식 내려받기 이벤트가 먼저이고 판정용 이벤트가 뒤따른다', () => {
+    const sheet = resultState().sheet;
+    if (sheet === null) throw new Error('표본 주문표가 없다');
+
+    expect(xlsxDownloadEvents(sheet)).toEqual([
+      { name: 'order_sheet_download', params: { format: 'xlsx', people_bucket: '1-10' } },
+      { name: 'order_sheet_xlsx_download', params: {} },
+    ]);
+  });
+});
 
 describe('거래내역 넣기와 대조', () => {
   it('거래내역을 읽으면 7행 표가 생기고 보낸분·입금액 열을 미리 고른다', () => {
