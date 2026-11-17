@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { utils, write } from 'xlsx';
+
+import { parseCsv } from '@/lib/csv/parse-csv';
 
 import { guessColumns, parseBankTable, toDeposits, type BankTable } from './parse-bank';
-import { findHeaderRow, readBankWorkbook } from './read-workbook';
+import { findHeaderRow, readBankWorkbook, readErrorReason } from './read-workbook';
 
 function fixtureBytes(name: string): ArrayBuffer {
   const data = readFileSync(new URL(`../../test/fixtures/${name}`, import.meta.url));
@@ -50,11 +53,39 @@ describe('readBankWorkbook', () => {
     expect(readBankWorkbook(data.buffer)).toEqual({ ok: false, reason: 'encrypted' });
   });
 
+  it('0바이트는 unreadable 로 실패한다', () => {
+    expect(readBankWorkbook(new ArrayBuffer(0))).toEqual({ ok: false, reason: 'unreadable' });
+  });
+
+  it('i3/bank-encrypted.xlsx 는 encrypted 로 실패한다', () => {
+    expect(readBankWorkbook(fixtureBytes('i3/bank-encrypted.xlsx'))).toEqual({ ok: false, reason: 'encrypted' });
+  });
+
+  it('i3/bank-broken.xlsx 는 unreadable 로 실패한다', () => {
+    expect(readBankWorkbook(fixtureBytes('i3/bank-broken.xlsx'))).toEqual({ ok: false, reason: 'unreadable' });
+  });
+
+  it('칸이 둘 이상인 줄이 없는 xlsx 는 no_table 로 실패한다', () => {
+    const workbook = utils.book_new();
+    utils.book_append_sheet(workbook, utils.aoa_to_sheet([['안내']]), 'Sheet1');
+    const bytes = write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+
+    expect(readBankWorkbook(bytes)).toEqual({ ok: false, reason: 'no_table' });
+  });
+
   it('중간에서 잘린 xlsx 바이트는 unreadable 로 실패한다', () => {
     const whole = new Uint8Array(fixtureBytes('i2/bank-header.xlsx'));
     const cut = whole.slice(0, Math.floor(whole.length / 3));
 
     expect(readBankWorkbook(cut.buffer)).toEqual({ ok: false, reason: 'unreadable' });
+  });
+});
+
+describe('readErrorReason', () => {
+  it('Password required·encrypted file 문장은 encrypted 이고 그 밖의 문장은 unreadable 이다', () => {
+    expect(readErrorReason(new Error('Password required'))).toBe('encrypted');
+    expect(readErrorReason(new Error('encrypted file'))).toBe('encrypted');
+    expect(readErrorReason(new Error('Unsupported file'))).toBe('unreadable');
   });
 });
 
@@ -67,6 +98,16 @@ describe('findHeaderRow', () => {
 
   it('낱말이 든 칸이 하나뿐인 줄은 열 제목으로 보지 않는다', () => {
     expect(findHeaderRow([['입금액만 있는 줄', '메모']])).toBeNull();
+  });
+
+  it('i3/bank-kakaobank.csv 를 parseCsv 로 나눈 줄에서는 셋째 줄 번호 2 를 낸다', () => {
+    const rows = parseCsv(readFileSync(new URL('../../test/fixtures/i3/bank-kakaobank.csv', import.meta.url), 'utf8'));
+
+    expect(findHeaderRow(rows)).toBe(2);
+  });
+
+  it('낱말이 든 칸이 하나뿐이어도 은행 꼴에 맞는 줄은 열 제목으로 본다', () => {
+    expect(findHeaderRow([['안내'], ['내용', '거래금액']])).toBe(1);
   });
 
   it('위에서 30번째 줄까지만 찾는다', () => {

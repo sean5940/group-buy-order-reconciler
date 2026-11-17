@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import iconv from 'iconv-lite';
 import { describe, expect, it } from 'vitest';
 
-import { decodeBankFile, guessColumns, parseBankTable, toDeposits, type BankTable } from './parse-bank';
+import { decodeBankFile, guessColumns, parseBankTable, parseBankText, toDeposits, type BankTable } from './parse-bank';
 
 function fixture(name: string): string {
   return readFileSync(new URL(`../../test/fixtures/${name}`, import.meta.url), 'utf8');
@@ -79,6 +79,51 @@ describe('parseBankTable', () => {
 
   it('머리 한 줄만 있고 그 아래 행이 없으면 표를 찾지 못한다', () => {
     expect(parseBankTable('보낸분,입금액', 'pasted_table')).toEqual({ ok: false });
+  });
+});
+
+describe('parseBankText', () => {
+  it.each(['bank.csv', 'i2/bank-007.csv', 'i2/bank-suggest.csv', 'i2/bank-reminder.csv'])(
+    '1·2차 표본 %s 는 parseBankTable 과 같은 표를 낸다',
+    (name) => {
+      expect(parseBankText(fixture(name))).toEqual(parseBankTable(fixture(name), 'csv_file'));
+    },
+  );
+
+  it('i3/bank-kakaobank.csv 는 안내 두 줄을 건너뛰고 셋째 줄을 열 제목으로 읽는다', () => {
+    const result = parseBankText(fixture('i3/bank-kakaobank.csv'));
+
+    expect(result.ok && result.table.columns).toEqual(['거래일시', '구분', '거래금액', '거래 후 잔액', '내용']);
+    expect(result.ok && result.table.rows).toHaveLength(6);
+  });
+
+  it('쉼표를 탭으로 바꾼 i3/bank-tossbank.csv 도 같은 열 제목과 6행으로 읽는다', () => {
+    const result = parseBankText(fixture('i3/bank-tossbank.csv').replaceAll(',', '\t'));
+
+    expect(result.ok && result.table.columns).toEqual(['거래 일시', '적요', '거래 유형', '거래 금액', '거래 후 잔액']);
+    expect(result.ok && result.table.rows).toHaveLength(6);
+  });
+
+  it('열 제목 낱말이 없는 표는 칸이 둘 이상인 첫 줄을 열 제목으로 읽는다', () => {
+    expect(parseBankText('안내 문구\n번호,메모\n1,가\n2,나')).toEqual({
+      ok: true,
+      table: { columns: ['번호', '메모'], rows: [['1', '가'], ['2', '나']] },
+    });
+  });
+
+  it('칸이 하나뿐인 글과 빈 글은 no_table 이다', () => {
+    expect(parseBankText('오늘 저녁 입금 확인 부탁')).toEqual({ ok: false, reason: 'no_table' });
+    expect(parseBankText('')).toEqual({ ok: false, reason: 'no_table' });
+  });
+
+  it('열 제목 줄 한 줄뿐인 글은 행이 없는 표로 읽는다', () => {
+    expect(parseBankText('보낸분,입금액')).toEqual({ ok: true, table: { columns: ['보낸분', '입금액'], rows: [] } });
+  });
+
+  it('BOM 으로 시작해도 같은 표로 읽는다', () => {
+    const text = '보낸분,입금액\n김민지,1000';
+
+    expect(parseBankText(`${String.fromCharCode(0xfeff)}${text}`)).toEqual(parseBankText(text));
   });
 });
 

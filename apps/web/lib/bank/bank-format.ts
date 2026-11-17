@@ -25,8 +25,21 @@ export const BANK_FAIL_MESSAGE: Readonly<Record<BankFailReason, string>> = {
   unreadable: '파일을 읽지 못했어요. 파일이 깨졌을 수 있어요. 은행 앱에서 다시 받거나 거래내역 표를 복사해 아래 칸에 붙여 넣어 주세요.',
 };
 
-/** 암호가 걸린 엑셀(CFB 서명과 EncryptionInfo·EncryptedPackage 스트림)인지 본다. 몸은 TASK-1 이 채운다. */
-export function isEncryptedContainer(bytes: ArrayBuffer): boolean {
-  void bytes;
+// 암호를 건 xlsx 는 CFB(복합 문서) 컨테이너에 EncryptionInfo·EncryptedPackage 스트림을 담는다.
+const CFB_SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+const ENCRYPTION_STREAM_NAMES = ['EncryptionInfo', 'EncryptedPackage'].map((name) =>
+  Array.from(name).flatMap((char) => [char.charCodeAt(0), 0]),
+);
+
+function containsBytes(haystack: Uint8Array, needle: readonly number[]): boolean {
+  for (let start = 0; start <= haystack.length - needle.length; start += 1) {
+    if (needle.every((byte, offset) => haystack[start + offset] === byte)) return true;
+  }
   return false;
+}
+
+/** 암호가 걸린 엑셀(CFB 서명과 EncryptionInfo·EncryptedPackage 스트림 이름)인지 바이트만 보고 가른다. */
+export function isEncryptedContainer(bytes: ArrayBuffer): boolean {
+  const data = new Uint8Array(bytes);
+  return CFB_SIGNATURE.every((byte, index) => data[index] === byte) && ENCRYPTION_STREAM_NAMES.some((name) => containsBytes(data, name));
 }
