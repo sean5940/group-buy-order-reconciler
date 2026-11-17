@@ -115,23 +115,27 @@ function findRow(piece: string, catalog: CatalogRow[]): ProductRow | 'ambiguous'
     const longestName = named.reduce((best, entry) => (entry.name.length > best.length ? entry.name : best), '');
     const sameName = catalog.filter((entry) => entry.name === longestName);
     if (sameName.length === 1) return sameName[0].row;
-    const byOption = sameName.filter((entry) => entry.option !== '' && piece.includes(entry.option));
+    const byOption = sameName.filter((entry) => entry.option !== '' && containsToken(piece, entry.option));
     return byOption.length === 1 ? byOption[0].row : 'ambiguous';
   }
+  // 옵션 찾기도 숫자 경계를 본다. `배 12kg` 의 `12kg` 안에서 옵션 `2kg` 를 찾지 않는다.
   const optionOnly = catalog.filter(
     (entry) =>
       entry.option !== '' &&
-      piece.includes(entry.option) &&
+      containsToken(piece, entry.option) &&
       catalog.filter((other) => other.option === entry.option).length === 1,
   );
   return optionOnly.length === 1 ? optionOnly[0].row : null;
 }
 
-// 단위 숫자는 공백을 빼기 전 원문에서 지운다. 공백을 빼면 `2키로세개` 처럼 단위 뒤에 글자가 붙어 단위로 보지 않는다.
+// 단위 숫자를 지운 비교 글. 공백을 빼기 전에 지운다. 공백을 빼면 `2키로세개` 처럼 단위 뒤에 글자가 붙어 단위로 보지 않는다.
+function withoutUnits(value: string): string {
+  return compact(value.replace(UNIT_NUMBER, ' '));
+}
+
+// 상품명·옵션도 조각과 같이 단위 숫자를 지운 글로 뺀다. 그래야 `사과 10kg 25과` 의 `25` 를 수량으로 읽지 않는다.
 function readQuantity(rawPiece: string, row: ProductRow): number | null {
-  const rest = compact(rawPiece.replace(UNIT_NUMBER, ' '))
-    .replace(compact(row.name), '')
-    .replace(compact(row.option), '');
+  const rest = withoutUnits(rawPiece).replace(withoutUnits(row.name), '').replace(withoutUnits(row.option), '');
   const digits = /\d+/.exec(rest);
   if (digits) return Number(digits[0]) || null;
   const hangul = HANGUL_QUANTITY.exec(rest);

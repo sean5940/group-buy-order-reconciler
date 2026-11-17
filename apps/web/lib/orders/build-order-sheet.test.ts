@@ -302,6 +302,22 @@ describe('buildOrderSheet 옵션 불일치', () => {
     }
   });
 
+  it('상품명에 단위 숫자와 다른 숫자가 함께 들어 있어도 상품명 속 숫자를 수량으로 읽지 않는다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '사과 10kg 25과 1박스']), [{ name: '사과 10kg 25과', option: '', unitPrice: 50000 }]);
+    expect(sheet.orderers[0].lines).toEqual([{ product: '사과 10kg 25과', option: '', quantity: 1, amount: 50000 }]);
+  });
+
+  it('옵션에 한글 수량 글자가 들어 있어도 그 글자를 수량으로 읽지 않는다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '한라봉 5kg 한박스 세 개요']), [{ name: '한라봉', option: '5kg 한박스', unitPrice: 30000 }]);
+    expect(sheet.orderers[0].lines).toEqual([{ product: '한라봉', option: '5kg 한박스', quantity: 3, amount: 90000 }]);
+  });
+
+  it('상품명 없이 적은 단위 숫자 안에 옵션이 일부로만 들어 있으면 그 옵션의 상품으로 보지 않는다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '배 12kg 1개요']), [{ name: '한라봉', option: '2kg', unitPrice: 25000 }]);
+    expect(sheet.orderers).toEqual([]);
+    expect(sheet.needsCheck.map((item) => item.reason)).toEqual(['unknown_product']);
+  });
+
   it('한 메시지에서 조각 하나만 옵션이 다르면 나머지 조각은 주문 행이 된다', () => {
     const sheet = buildOrderSheet(chatOf(['가', '한라봉 2kg 1개, 한라봉 3kg 1개']), PRODUCTS);
     expect(sheet.orderers[0].lines).toEqual([{ product: '한라봉', option: '2kg', quantity: 1, amount: 25000 }]);
