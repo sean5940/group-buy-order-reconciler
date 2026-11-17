@@ -1,4 +1,5 @@
 // ADR-0001 6절 시그니처. 거래내역 파일·붙여 넣은 글을 표로 읽고 입금자명·입금액 열을 짐작한다.
+import { decodeText } from '@/lib/text/decode';
 
 export type BankInputKind = 'csv_file' | 'pasted_table';
 
@@ -10,13 +11,10 @@ export interface BankTable {
 export type BankParseResult = { ok: true; table: BankTable } | { ok: false };
 
 const BOM = String.fromCharCode(0xfeff);
-const REPLACEMENT_CHAR = String.fromCharCode(0xfffd);
 
-/** UTF-8 로 읽고 대체 문자가 있으면 EUC-KR 로 다시 읽는다. */
+/** 글자 풀기는 대화·폼 응답 CSV 와 같은 decodeText 한 곳을 쓴다. */
 export function decodeBankFile(bytes: ArrayBuffer): string {
-  // 앞의 BOM 은 지우지 않고 그대로 둔다(parseBankTable 이 지운다).
-  const utf8 = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
-  return utf8.includes(REPLACEMENT_CHAR) ? new TextDecoder('euc-kr').decode(bytes) : utf8;
+  return decodeText(bytes);
 }
 
 // 칸 나누기. 큰따옴표로 연 칸 안에서는 구분자·줄바꿈으로 나누지 않고 "" 는 큰따옴표 하나다.

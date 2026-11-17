@@ -7,7 +7,7 @@ import { UX_KEYS } from '@/lib/ux-keys';
 
 import { formatWon } from './format';
 import { chooseLinkTarget, linkDeposit, togglePicker, type LinkCandidate } from './ledger-state';
-import { updateLedgerState, useLedgerState } from './ledger-store';
+import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
 // 주인 없는 입금 행 아래에 펼치는 고르기(UXDR-0001: 모달 대신 펼침). 후보는 미입금·금액 불일치 주문자다.
 export function LinkPicker(props: { depositId: string; candidates: LinkCandidate[] }): JSX.Element {
@@ -17,10 +17,10 @@ export function LinkPicker(props: { depositId: string; candidates: LinkCandidate
   return (
     <fieldset
       id={`link-picker-${depositId}`}
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkPicker}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkPicker}
       className="flex flex-col gap-2 rounded-lg border border-input p-3"
     >
-      <legend data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkPickerTitle} className="px-1 font-semibold">
+      <legend data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkPickerTitle} className="px-1 font-semibold">
         누구의 입금인지 고르세요
       </legend>
       {candidates.map((candidate) => (
@@ -48,7 +48,7 @@ export function LinkPicker(props: { depositId: string; candidates: LinkCandidate
         </Button>
         <Button
           type="button"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkConfirm}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkConfirm}
           className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
           disabled={choice === null}
           onClick={() => {

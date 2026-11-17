@@ -8,7 +8,8 @@
     "build": "next build",
     "build:acceptance": "PREREGISTER_EMULATOR_HOST=127.0.0.1:8080 GA4_MEASUREMENT_ID=G-TESTTC0000 next build",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
+    "fixtures": "node scripts/make-fixtures.mjs",
     "test": "vitest run --exclude \"test/acceptance/**\" --exclude \"e2e/**\"",
     "test:rules": "node lib/preregister/rules-check.mjs",
     "test:acceptance": "npm run build:acceptance && vitest run --dir test/acceptance --passWithNoTests --reporter=default --reporter=json --outputFile.json=acceptance-report.json && playwright test"
@@ -23,7 +24,8 @@
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

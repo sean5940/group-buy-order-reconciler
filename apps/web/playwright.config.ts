@@ -22,10 +22,10 @@ export default defineConfig({
   ],
   // 서버를 띄우기 전에 측정 ID 를 넣은 build:acceptance 로 out/ 을 다시 만든다. test:acceptance 를 거치지 않고
   // playwright 만 부르는 실행(검증 하네스)에서도 out/ 이 없거나 측정 ID 없는 일반 빌드로 남아 있지 않게 하려는 것이다.
-  // 정적 서버는 e2e/serve-static.py 다. `python3 -m http.server` 는 접속 대기열이 5 라 브라우저가 JS 청크를 한꺼번에
+  // 정적 서버는 scripts/serve-static.mjs(Node)다. 접속 대기열이 작은 서버는 브라우저가 JS 청크를 한꺼번에
   // 받을 때 연결을 끊어 화면이 하이드레이션되지 않고 시험이 가끔 시간 초과로 흔들렸다.
   webServer: {
-    command: 'npm run build:acceptance && python3 e2e/serve-static.py 4173 out',
+    command: 'npm run build:acceptance && node scripts/serve-static.mjs out 4173',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
     timeout: 300_000,

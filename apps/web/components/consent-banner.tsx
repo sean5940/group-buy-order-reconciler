@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from 'rea
 
 import { Button } from '@/components/ui/button';
 import { readConsent, writeConsent, type Consent } from '@/lib/analytics/consent';
+import { track } from '@/lib/analytics/events';
 import { GA4_MEASUREMENT_ID, loadGa4 } from '@/lib/analytics/ga4';
+import { footerFirstVisitPending } from '@/lib/analytics/referral';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 // 같은 탭에서 고른 값을 배너에 알리는 구독자 목록이다.
@@ -53,6 +55,10 @@ export function ConsentBanner(): JSX.Element | null {
 
   function choose(value: 'accept' | 'reject'): void {
     writeConsent(value);
+    // 배너가 보이는 동안 consent 는 이 방문을 열 때 읽은 null 이다. 꼬리말 링크로 처음 와서 허용했을 때만 보낸다.
+    if (value === 'accept' && consent !== undefined && footerFirstVisitPending(window.location.search, consent)) {
+      track({ name: 'footer_first_visit', params: {} });
+    }
     setChosen(true);
     listeners.forEach((listener) => listener());
   }
@@ -64,11 +70,11 @@ export function ConsentBanner(): JSX.Element | null {
       ref={bannerRef}
       role="region"
       aria-label="분석 쿠키 동의"
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01ConsentBanner}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentBanner}
       className="fixed inset-x-0 bottom-0 z-40 bg-card shadow-[0_-1px_0_var(--border),0_-6px_16px_hsl(162_18.5%_10.6%/0.10)]"
     >
       <div className="mx-auto flex max-w-160 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-        <p data-ux-key={UX_KEYS.groupBuyOrderReconciler01ConsentText} className="flex-1 text-sm">
+        <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentText} className="flex-1 text-sm">
           방문 통계를 위해 분석 쿠키를 써도 될까요? 넣은 파일 내용은 통계에 담지 않아요.
         </p>
         <div className="flex gap-2">
@@ -76,7 +82,7 @@ export function ConsentBanner(): JSX.Element | null {
             type="button"
             variant="outline"
             className="flex-1 sm:flex-none"
-            data-ux-key={UX_KEYS.groupBuyOrderReconciler01ConsentReject}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentReject}
             data-sdlc-consent="reject"
             onClick={() => choose('reject')}
           >
@@ -86,7 +92,7 @@ export function ConsentBanner(): JSX.Element | null {
             type="button"
             variant="outline"
             className="flex-1 sm:flex-none"
-            data-ux-key={UX_KEYS.groupBuyOrderReconciler01ConsentAccept}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ConsentAccept}
             data-sdlc-consent="accept"
             onClick={() => choose('accept')}
           >

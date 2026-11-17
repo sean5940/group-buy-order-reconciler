@@ -2,7 +2,7 @@
 import type { Deposit } from '@/lib/bank/parse-bank';
 import type { OrderSheet } from '@/lib/orders/build-order-sheet';
 
-export type ReconcileStatus = 'paid' | 'unpaid' | 'mismatch';
+export type ReconcileStatus = 'paid' | 'unpaid' | 'mismatch' | 'amount_check';
 
 export interface OrdererResult {
   name: string;
@@ -30,12 +30,26 @@ function statusOf(orderTotal: number, paidTotal: number): ReconcileStatus {
   return paidTotal === 0 ? 'unpaid' : 'mismatch';
 }
 
+/** 아직 받지 못한 금액. */
+export function remainingAmount(orderer: OrdererResult): number {
+  return orderer.orderTotal - orderer.paidTotal;
+}
+
+/** 미입금 안내 대상. 미입금(주문표 순서) 다음 덜 낸 금액 불일치다. 더 낸 불일치와 금액 확인 필요는 뺀다. */
+export function reminderTargets(result: ReconcileResult): OrdererResult[] {
+  const unpaid = result.orderers.filter((orderer) => orderer.status === 'unpaid');
+  const underpaid = result.orderers.filter((orderer) => orderer.status === 'mismatch' && remainingAmount(orderer) > 0);
+  return [...unpaid, ...underpaid];
+}
+
 export function reconcile(sheet: OrderSheet, deposits: Deposit[], links: ManualLinks): ReconcileResult {
   const paid = new Map<string, number>();
   const manualIds = new Map<string, string[]>();
   // 정규화한 이름이 같은 주문자가 여럿이면 먼저 나온 주문자가 입금을 받는다.
   const ownerOf = new Map<string, string>();
   for (const orderer of sheet.orderers) {
+    // 합계가 0원이면 입금과 짝짓지 않는다. 같은 이름의 입금은 주인 없는 입금으로 남는다.
+    if (orderer.total === 0) continue;
     paid.set(orderer.name, 0);
     manualIds.set(orderer.name, []);
     const key = normalizeName(orderer.name);
@@ -57,6 +71,9 @@ export function reconcile(sheet: OrderSheet, deposits: Deposit[], links: ManualL
 
   return {
     orderers: sheet.orderers.map((orderer) => {
+      if (orderer.total === 0) {
+        return { name: orderer.name, orderTotal: 0, paidTotal: 0, status: 'amount_check', manualDepositIds: [] };
+      }
       const paidTotal = paid.get(orderer.name) ?? 0;
       return {
         name: orderer.name,

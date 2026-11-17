@@ -22,10 +22,10 @@ function sampleTable(): BankTable {
 }
 
 describe('decodeBankFile', () => {
-  it('UTF-8 바이트는 앞의 BOM 까지 그대로 읽는다', () => {
+  it('UTF-8 바이트는 앞의 BOM 을 떼고 읽는다', () => {
     const text = `${String.fromCharCode(0xfeff)}${fixture('bank.csv')}`;
 
-    expect(decodeBankFile(bytesOf(new TextEncoder().encode(text)))).toBe(text);
+    expect(decodeBankFile(bytesOf(new TextEncoder().encode(text)))).toBe(fixture('bank.csv'));
   });
 
   it('EUC-KR 바이트는 bank.csv 와 같은 글로 읽는다', () => {

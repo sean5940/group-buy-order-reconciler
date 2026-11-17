@@ -35,5 +35,13 @@ export default defineConfig([
       'no-restricted-properties': 'off',
     },
   },
+  {
+    // 시험·스크립트는 Node fetch 로 에뮬레이터를 읽을 수 있다. 앱 코드(app·components·lib) 경계는 그대로다.
+    files: ['test/**', 'e2e/**', 'scripts/**', 'playwright.config.ts'],
+    rules: {
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
+    },
+  },
   globalIgnores(['.next/**', 'out/**', 'node_modules/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**']),
 ]);
