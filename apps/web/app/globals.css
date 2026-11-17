@@ -33,7 +33,7 @@
   --status-paid: hsl(139.6 60.5% 29.8%); /* #1E7A3C */
   --status-paid-bg: hsl(137.1 38.9% 92.9%); /* #E6F4EA */
   --status-unpaid: hsl(3.2 71.3% 41%); /* #B3261E */
-  --status-unpaid-bg: hsl(6 71.4% 94.5%); /* #FBE9E7 */
+  --status-unpaid-bg: hsl(6 71.4% 94.5%);
   --status-mismatch: hsl(39.1 100% 27.1%); /* #8A5A00 */
   --status-mismatch-bg: hsl(43.9 100% 92%); /* #FFF4D6 */
   --status-unmatched: hsl(246.9 45.5% 45.3%); /* #4B3FA8 */
@@ -41,7 +41,7 @@
 }
 
 .dark {
-  --background: hsl(160 15.8% 7.5%); /* dark canvas #101614 */
+  --background: hsl(160 15.8% 7.5%); /* dark canvas */
   --foreground: hsl(160 13.6% 91.4%); /* dark ink #E6ECEA */
   --card: hsl(165 13.3% 11.8%); /* dark surface #1A2220 */
   --card-foreground: hsl(160 13.6% 91.4%);
