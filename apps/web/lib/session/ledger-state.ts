@@ -3,18 +3,27 @@ import {
   bankParseFailedEvent,
   chatParsedEvent,
   countBucket,
+  peopleBucket,
   reconcileCompleteEvent,
   suggestBucket,
   unpaidBucket,
   type AnalyticsEvent,
   type InputSource,
 } from '@/lib/analytics/events';
-import type { BankFormat } from '@/lib/bank/bank-format';
-import { guessColumns, parseBankTable, toDeposits, type BankTable, type Deposit } from '@/lib/bank/parse-bank';
+import type { BankFailReason, BankFormat } from '@/lib/bank/bank-format';
+import { bankInputFromText, bankInputFromWorkbook, initialColumns, type BankInput } from '@/lib/bank/bank-input';
+import { toDeposits, type BankTable, type Deposit } from '@/lib/bank/parse-bank';
+import { bankPresetParam } from '@/lib/bank/presets';
 // 엑셀 읽기 모듈은 import() 로만 불러 별도 청크로 둔다. 여기서는 타입만 쓴다.
-import type { WorkbookFailReason, WorkbookResult } from '@/lib/bank/read-workbook';
+import type { WorkbookResult } from '@/lib/bank/read-workbook';
 import { CHAT_FORMAT_LABEL, parseKakaoChat, type ChatFormat } from '@/lib/chat/parse-kakao';
-import { guessNameColumn, guessOrderColumns, parseFormCsv, type FormTable } from '@/lib/form/parse-form';
+import {
+  guessNameColumn,
+  guessOrderColumns,
+  parseFormCsv,
+  repickOrderColumns,
+  type FormTable,
+} from '@/lib/form/parse-form';
 import {
   buildOrderSheet,
   buildOrderSheetFromForm,
@@ -69,9 +78,9 @@ export type SheetOrigin = { kind: 'chat'; format: Exclude<ChatFormat, 'unknown'>
 /** 읽은 거래내역의 형식. 확장자를 모르는 파일은 읽지 않으므로 unknown 이 없다. */
 export type ReadBankFormat = Exclude<BankFormat, 'unknown'>;
 
-/** 거래내역 오류 문구 넷 가운데 하나와, 그 오류가 파일에서 났는지 붙여 넣은 글에서 났는지. */
+/** 거래내역을 읽지 못한 이유 다섯 가운데 하나와, 그 오류가 파일에서 났는지 붙여 넣은 글에서 났는지. */
 export interface BankError {
-  kind: 'no_table' | 'no_header' | 'encrypted' | 'extension';
+  kind: BankFailReason;
   from: 'file' | 'paste';
 }
 
@@ -141,11 +150,19 @@ export interface LedgerState {
   pickerFor: string | null;
   /** 고르기에서 고른 주문자 이름 */
   pickerChoice: string | null;
+  /** 읽은 거래내역과 알아본 은행 꼴. 아직 안 넣었거나 읽지 못했으면 null 이다. */
+  bankInput: BankInput | null;
+  /** 주최자가 이름·금액 열을 직접 고쳤다. */
+  bankColumnsEdited: boolean;
+  /** 주최자가 폼 응답의 주문 열을 직접 건드렸다. */
+  formOrderColumnsTouched: boolean;
+  /** 이 주문표를 xlsx 로 이미 내려받았다. */
+  xlsxDownloadedThisRound: boolean;
 }
 
 const NO_PICKER = { pickerFor: null, pickerChoice: null } satisfies Partial<LedgerState>;
 
-// 주문표를 새로 만들거나 ① 단계로 돌아가면 거래내역·대조 결과·보고 기록을 지운다.
+// 주문표를 새로 만들거나 ① 단계로 돌아가면 거래내역·대조 결과·보고 기록과 xlsx 내려받기 표시를 지운다.
 const NO_RECONCILE = {
   links: {},
   resetArmed: false,
@@ -154,10 +171,13 @@ const NO_RECONCILE = {
   reconcileReported: false,
   suggestReported: false,
   reminder: null,
+  bankInput: null,
+  bankColumnsEdited: false,
+  xlsxDownloadedThisRound: false,
   ...NO_PICKER,
 } satisfies Partial<LedgerState>;
 
-export const initialLedgerState: LedgerState = {
+export const INITIAL_LEDGER_STATE: LedgerState = {
   source: 'chat',
   chatFile: null,
   chatPaste: '',
@@ -174,6 +194,10 @@ export const initialLedgerState: LedgerState = {
   ...NO_RECONCILE,
   reconcileScrollRequest: 0,
   bankFocusRequest: 0,
+  bankInput: null,
+  bankColumnsEdited: false,
+  formOrderColumnsTouched: false,
+  xlsxDownloadedThisRound: false,
 };
 
 /**
@@ -192,7 +216,10 @@ export function canProcess(state: LedgerState): boolean {
 /** 받은 곳을 바꾸면 다른 쪽에 넣은 것과 오류를 지운다. */
 export function chooseSource(state: LedgerState, source: OrderSource): LedgerState {
   if (state.source === source) return state;
-  const cleared = source === 'form' ? { chatFile: null, chatPaste: '' } : { form: initialFormState };
+  const cleared =
+    source === 'form'
+      ? { chatFile: null, chatPaste: '' }
+      : { form: initialFormState, formOrderColumnsTouched: false };
   return { ...state, ...cleared, source, error: null };
 }
 
@@ -221,6 +248,7 @@ function inputEvents(source: InputSource, unreadable: boolean): AnalyticsEvent[]
 
 /**
  * 폼 응답 글을 표로 읽고 이름 열과 주문 열을 미리 고른다. 주문 열은 지금 상품표로 짐작한다(못 읽으면 아무것도 고르지 않는다).
+ * 파일을 새로 고르면 체크 칸을 바꿨다는 표시를 지운다.
  * 열 제목 줄을 찾지 못하면 폼 오류를 켜고, 이 순간 form_parsed(unknown)와 판정 이벤트 둘을 만든다.
  */
 export function pickFormFile(
@@ -231,7 +259,7 @@ export function pickFormFile(
   const parsed = parseFormCsv(text);
   if (!parsed.ok) {
     return {
-      state: { ...state, form: { ...initialFormState, error: true } },
+      state: { ...state, form: { ...initialFormState, error: true }, formOrderColumnsTouched: false },
       events: [{ name: 'form_parsed', params: { format: 'unknown', orders_bucket: '0' } }, ...inputEvents('form', true)],
     };
   }
@@ -239,7 +267,14 @@ export function pickFormFile(
   const products = parseProductTable(state.productText);
   const nameColumn = guessNameColumn(columns);
   const orderColumns = guessOrderColumns(columns, products.ok ? products.products : [], nameColumn);
-  return { state: { ...state, form: { fileName, table: parsed.table, nameColumn, orderColumns, error: false } }, events: [] };
+  return {
+    state: {
+      ...state,
+      form: { fileName, table: parsed.table, nameColumn, orderColumns, error: false },
+      formOrderColumnsTouched: false,
+    },
+    events: [],
+  };
 }
 
 /** 이름 열로 고른 열은 주문 열에서 뺀다. */
@@ -248,12 +283,29 @@ export function chooseNameColumn(state: LedgerState, index: number): LedgerState
   return { ...state, form: { ...state.form, nameColumn: index, orderColumns } };
 }
 
+/** 주문 열 체크 칸을 바꾸면 주최자가 직접 골랐다는 표시를 켠다. */
 export function toggleOrderColumn(state: LedgerState, index: number): LedgerState {
   const { orderColumns } = state.form;
   const next = orderColumns.includes(index)
     ? orderColumns.filter((column) => column !== index)
     : [...orderColumns, index].sort((a, b) => a - b);
-  return { ...state, form: { ...state.form, orderColumns: next } };
+  return { ...state, form: { ...state.form, orderColumns: next }, formOrderColumnsTouched: true };
+}
+
+/**
+ * 상품표 글을 바꾼다. 폼 응답을 읽은 뒤라면 새 상품표로 주문 열을 다시 고른다(주최자가 체크 칸을 바꿨으면 그대로 둔다).
+ * 상품표를 읽지 못하면 빈 상품 목록으로 고른다. 알림은 없다.
+ */
+export function changeProductText(state: LedgerState, text: string): LedgerState {
+  const next = { ...state, productText: text };
+  const { table, nameColumn, orderColumns } = state.form;
+  if (state.source !== 'form' || table === null) return next;
+  const products = parseProductTable(text);
+  const picked = repickOrderColumns(table.columns, products.ok ? products.products : [], nameColumn, {
+    orderColumns,
+    touched: state.formOrderColumnsTouched,
+  });
+  return { ...next, form: { ...state.form, orderColumns: picked } };
 }
 
 export type ProcessOutcome =
@@ -320,6 +372,19 @@ export function applyOutcome(state: LedgerState, outcome: ProcessOutcome, source
   }
 }
 
+/** xlsx 를 내려받았다는 표시만 켠다. 이 표시가 켜져 있는 동안에만 구독 안내 줄을 그린다. */
+export function markXlsxDownloaded(state: LedgerState): LedgerState {
+  return { ...state, xlsxDownloadedThisRound: true };
+}
+
+/** xlsx 를 내려받은 직후 보낼 이벤트. 형식을 담은 order_sheet_download 가 먼저이고 판정용 order_sheet_xlsx_download 가 뒤따른다. */
+export function xlsxDownloadEvents(sheet: OrderSheet): AnalyticsEvent[] {
+  return [
+    { name: 'order_sheet_download', params: { format: 'xlsx', people_bucket: peopleBucket(sheet.orderers.length) } },
+    { name: 'order_sheet_xlsx_download', params: {} },
+  ];
+}
+
 /** 단계를 접은 한 줄 요약. 주문표가 없으면 null 이다. */
 export function summaryOf(state: LedgerState): { source: string; detail: string } | null {
   if (state.sheet === null || state.sheetOrigin === null) return null;
@@ -356,7 +421,7 @@ export function pressWordmark(state: LedgerState): LedgerState {
   // 다음 형식 오류에서 「대화 파일 고르기」 로 포커스를 옮기지 않는다.
   return confirmed(state)
     ? {
-        ...initialLedgerState,
+        ...INITIAL_LEDGER_STATE,
         reconcileScrollRequest: state.reconcileScrollRequest,
         chatFocusRequest: state.chatFocusRequest,
         bankFocusRequest: state.bankFocusRequest,
@@ -378,10 +443,10 @@ export function shouldReadPaste(bank: BankState): boolean {
   return bank.pasteText.trim() !== '' && bank.pasteText !== bank.lastReadPaste;
 }
 
-type BankRead = { state: LedgerState; event: AnalyticsEvent | null };
+type BankRead = { state: LedgerState; events: AnalyticsEvent[] };
 
-// 새 거래내역은 앞서 맞춰 본 결과·손으로 이은 입금·안내 문구를 지운다. bank 는 처음 상태에 넣은 내용만 얹는다.
-// 파일과 붙여 넣기 가운데 마지막에 넣은 하나만 쓰므로 파일을 넣으면 붙여 넣기 칸이 비워진다.
+// 새 거래내역은 앞서 맞춰 본 결과·손으로 이은 입금·안내 문구·읽은 입력과 열 바꿈 표시를 지운다.
+// bank 는 처음 상태에 넣은 내용만 얹는다. 파일과 붙여 넣기 가운데 마지막에 넣은 하나만 쓰므로 파일을 넣으면 붙여 넣기 칸이 비워진다.
 function withNewBank(state: LedgerState, bank: Partial<BankState>): LedgerState {
   return {
     ...state,
@@ -390,59 +455,79 @@ function withNewBank(state: LedgerState, bank: Partial<BankState>): LedgerState 
     links: {},
     resetArmed: false,
     reminder: null,
+    bankInput: null,
+    bankColumnsEdited: false,
     bank: { ...initialBankState, ...bank },
   };
 }
 
-function readTable(state: LedgerState, format: ReadBankFormat, table: BankTable, input: Partial<BankState>): BankRead {
-  const guess = guessColumns(table.columns);
-  const bank = { ...input, read: { format, table }, nameCol: guess.name, amountCol: guess.amount, timeCol: guess.time };
-  return { state: withNewBank(state, bank), event: null };
+// 알아본 은행 꼴의 두 열을 미리 고르고(모르는 꼴이면 비워 둔다) bank_parsed·bank_input_attempt 를 만든다.
+// 꼴을 알아봤으면 bank_preset_recognized 도 만든다. 대조는 저절로 돌리지 않는다.
+function readInput(state: LedgerState, format: ReadBankFormat, input: BankInput, fields: Partial<BankState>): BankRead {
+  const { name, amount } = initialColumns(input);
+  const bank = { ...fields, read: { format, table: input.table }, nameCol: name, amountCol: amount, timeCol: input.timeColumn };
+  const events: AnalyticsEvent[] = [
+    { name: 'bank_parsed', params: { bank_format: format, bank_preset: bankPresetParam(input.preset) } },
+    { name: 'bank_input_attempt', params: {} },
+  ];
+  if (input.preset !== null) events.push({ name: 'bank_preset_recognized', params: {} });
+  return { state: { ...withNewBank(state, bank), bankInput: input }, events };
 }
 
-// 오류를 켜고 bank_parse_failed 를 만든다. 파일에서 난 오류만 「거래내역 파일 고르기」 로 포커스를 옮긴다.
-function failBank(state: LedgerState, kind: BankError['kind'], format: BankFormat, input: Partial<BankState>): BankRead {
+// 오류를 켜고 bank_parse_failed·bank_input_attempt 를 만든다(암호면 bank_encrypted_fail 도).
+// 파일에서 난 오류만 「거래내역 파일 고르기」 로 포커스를 옮긴다.
+function failBank(state: LedgerState, reason: BankFailReason, format: BankFormat, fields: Partial<BankState>): BankRead {
   const from = format === 'paste' ? 'paste' : 'file';
-  const next = withNewBank(state, { ...input, error: { kind, from } });
-  return {
-    state: from === 'file' ? { ...next, bankFocusRequest: state.bankFocusRequest + 1 } : next,
-    event: bankParseFailedEvent(format),
-  };
+  const next = withNewBank(state, { ...fields, error: { kind: reason, from } });
+  const events: AnalyticsEvent[] = [bankParseFailedEvent(format, reason), { name: 'bank_input_attempt', params: {} }];
+  if (reason === 'encrypted') events.push({ name: 'bank_encrypted_fail', params: {} });
+  return { state: from === 'file' ? { ...next, bankFocusRequest: state.bankFocusRequest + 1 } : next, events };
 }
 
 /**
- * 거래내역 CSV 글이나 붙여 넣은 글을 표로 읽고 입금자명·입금액 열을 미리 고른다.
+ * 거래내역 CSV 글이나 붙여 넣은 글을 표로 읽고 알아본 은행 꼴의 입금자명·입금액 열을 미리 고른다.
  * 표를 찾지 못하면 「거래내역 표 없음」 오류를 켜고 bank_parse_failed 를 만든다.
  */
 export function readBank(state: LedgerState, text: string, format: 'csv' | 'paste', fileName = ''): BankRead {
-  const input: Partial<BankState> =
+  const fields: Partial<BankState> =
     format === 'paste' ? { pasteText: state.bank.pasteText, lastReadPaste: text } : { fileName };
-  const parsed = parseBankTable(text, format === 'paste' ? 'pasted_table' : 'csv_file');
-  if (!parsed.ok) return failBank(state, 'no_table', format, input);
-  return readTable(state, format, parsed.table, input);
+  const result = bankInputFromText(text, format);
+  return result.ok ? readInput(state, format, result.input, fields) : failBank(state, result.reason, format, fields);
 }
 
-// 엑셀을 읽지 못한 이유별 오류 문구. 그 밖에 읽지 못한 파일은 「거래내역 표 없음」 이다(ADR-0002 2.1).
-const WORKBOOK_ERROR: Record<WorkbookFailReason, BankError['kind']> = {
-  no_header: 'no_header',
-  encrypted: 'encrypted',
-  unreadable: 'no_table',
-};
-
-/** 엑셀 읽기 결과를 화면 상태로 옮긴다. 실패면 이유에 맞는 오류와 bank_parse_failed(xls|xlsx)를 만든다. */
+/** 엑셀 읽기 결과를 화면 상태로 옮긴다. 실패면 읽지 못한 이유 그대로 오류와 bank_parse_failed(xls|xlsx)를 만든다. */
 export function readWorkbook(
   state: LedgerState,
   result: WorkbookResult,
   format: 'xls' | 'xlsx',
   fileName: string,
 ): BankRead {
-  if (!result.ok) return failBank(state, WORKBOOK_ERROR[result.reason], format, { fileName });
-  return readTable(state, format, result.table, { fileName });
+  const read = bankInputFromWorkbook(result, format);
+  return read.ok ? readInput(state, format, read.input, { fileName }) : failBank(state, read.reason, format, { fileName });
 }
 
 /** 확장자가 csv·xls·xlsx 가 아닌 파일은 읽지 않고 확장자 오류와 bank_parse_failed(unknown)를 만든다. */
 export function rejectBankFile(state: LedgerState, fileName: string): BankRead {
   return failBank(state, 'extension', 'unknown', { fileName });
+}
+
+/**
+ * 이름·금액 열을 고른다. 알아본 꼴이 있는 거래내역에서 그 꼴이 미리 고른 열과 다른 열로 처음 바꾸면
+ * bank_columns_edit 를 만든다. 한 거래내역에 한 번이고 같은 열을 다시 고른 것은 바꿈이 아니다.
+ */
+export function chooseBankColumn(
+  state: LedgerState,
+  column: 'nameCol' | 'amountCol',
+  index: number,
+): { state: LedgerState; events: AnalyticsEvent[] } {
+  const next = { ...state, bank: { ...state.bank, [column]: index } };
+  const match = state.bankInput?.preset ?? null;
+  if (match === null || state.bankColumnsEdited) return { state: next, events: [] };
+  if (index === (column === 'nameCol' ? match.nameColumn : match.amountColumn)) return { state: next, events: [] };
+  return {
+    state: { ...next, bankColumnsEdited: true },
+    events: [{ name: 'bank_columns_edit', params: { bank_preset: match.preset.id } }],
+  };
 }
 
 /** 입금자명 열과 입금액 열을 서로 다른 열로 둘 다 골라야 「입금 맞춰 보기」 가 눌린다. */
@@ -466,7 +551,8 @@ export function runReconcile(state: LedgerState, footer: string): { state: Ledge
   const events: AnalyticsEvent[] = [];
   if (!state.reconcileReported) {
     const targets = reminderTargets(result).length;
-    events.push(reconcileCompleteEvent(read.format, result.unmatched.length, targets));
+    const preset = bankPresetParam(state.bankInput?.preset ?? null);
+    events.push(reconcileCompleteEvent(read.format, preset, result.unmatched.length, targets));
     const bucket = unpaidBucket(targets);
     if (bucket !== '0') events.push({ name: 'reminder_shown', params: { unpaid_bucket: bucket } });
   }

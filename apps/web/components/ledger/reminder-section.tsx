@@ -11,8 +11,8 @@ import { copyText } from '@/lib/reminder/copy';
 import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 import { UX_KEYS } from '@/lib/ux-keys';
 
-import { finishReminderCopy, visibleReminder } from './ledger-state';
-import { editReminder, footerOn, toggleFooter, type ReminderState } from './reminder-state';
+import { finishReminderCopy, visibleReminder } from '@/lib/session/ledger-state';
+import { editReminder, footerOn, toggleFooter, type ReminderState } from '@/lib/session/reminder-state';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 

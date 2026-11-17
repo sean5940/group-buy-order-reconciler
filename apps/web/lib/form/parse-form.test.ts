@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { parseProductTable, type ProductRow } from '@/lib/products/parse-product-table';
 
-import { guessNameColumn, guessOrderColumns, parseFormCsv, quantityColumnProduct, type FormTable } from './parse-form';
+import {
+  guessNameColumn,
+  guessOrderColumns,
+  parseFormCsv,
+  quantityColumnProduct,
+  repickOrderColumns,
+  type FormTable,
+} from './parse-form';
 
 function fixture(name: string): string {
   return readFileSync(new URL(`../../test/fixtures/${name}`, import.meta.url), 'utf8');
@@ -79,5 +86,32 @@ describe('guessOrderColumns', () => {
 
   it('상품표가 비어 있으면 주문 열을 짐작하지 않는다', () => {
     expect(guessOrderColumns(sampleTable().columns, [], 1)).toEqual([]);
+  });
+});
+
+describe('repickOrderColumns', () => {
+  const columns = sampleTable().columns;
+  const citrusOnly = sampleProducts().slice(2, 3);
+
+  it('주문 열을 손으로 바꾸지 않았으면 새 상품표로 다시 골라 감귤만 있던 열이 사과와 감귤이 된다', () => {
+    const current = { orderColumns: [5], touched: false };
+    expect(repickOrderColumns(columns, citrusOnly, 1, current)).toEqual([5]);
+    expect(repickOrderColumns(columns, sampleProducts(), 1, current)).toEqual([4, 5]);
+  });
+
+  it('주문 열을 손으로 바꿨으면 상품표가 달라도 지금 열을 새 배열로 그대로 돌려준다', () => {
+    const current = { orderColumns: [6], touched: true };
+    const picked = repickOrderColumns(columns, sampleProducts(), 1, current);
+    expect(picked).toEqual([6]);
+    expect(picked).not.toBe(current.orderColumns);
+  });
+
+  it('주문 열을 손으로 바꾸지 않았고 상품표가 비면 빈 배열이다', () => {
+    expect(repickOrderColumns(columns, [], 1, { orderColumns: [4, 5], touched: false })).toEqual([]);
+  });
+
+  it('다시 고를 때도 이름 열은 주문 열에서 뺀다', () => {
+    const products = [{ name: '이름', option: '', unitPrice: 1000 }, ...sampleProducts()];
+    expect(repickOrderColumns(columns, products, 1, { orderColumns: [], touched: false })).toEqual([4, 5]);
   });
 });

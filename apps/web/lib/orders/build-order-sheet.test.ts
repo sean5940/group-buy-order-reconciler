@@ -5,7 +5,7 @@ import { parseKakaoChat, type ParsedChat } from '@/lib/chat/parse-kakao';
 import { parseFormCsv, type FormTable } from '@/lib/form/parse-form';
 import { parseProductTable, type ProductRow } from '@/lib/products/parse-product-table';
 
-import { buildOrderSheet, buildOrderSheetFromForm, unitTokens } from './build-order-sheet';
+import { buildOrderSheet, buildOrderSheetFromForm, optionUnitTokens, unitTokens } from './build-order-sheet';
 
 function fixture(name: string): string {
   return readFileSync(new URL(`../../test/fixtures/${name}`, import.meta.url), 'utf8');
@@ -341,6 +341,51 @@ describe('unitTokens', () => {
 
   it('단위 뒤에 글자가 바로 붙은 숫자와 단위 없는 숫자는 단위 숫자가 아니다', () => {
     expect(unitTokens('한라봉 2kg짜리 3개')).toEqual([]);
+  });
+});
+
+describe('optionUnitTokens', () => {
+  it('조각의 단위 숫자가 상품명에 든 것과 같으면 옵션 단위 숫자가 없다', () => {
+    expect(optionUnitTokens('사과 5kg 부사 2개요', '사과 5kg')).toEqual([]);
+  });
+
+  it('조각의 단위 숫자가 상품명에 든 것과 다르면 그 숫자를 돌려준다', () => {
+    expect(optionUnitTokens('사과 3kg 부사 1개요', '사과 5kg')).toEqual(['3kg']);
+  });
+
+  it('상품명의 5kg 과 표기만 다른 5 키로 도 같은 단위 숫자라 뺀다', () => {
+    expect(optionUnitTokens('사과 5 키로 부사 2개요', '사과 5kg')).toEqual([]);
+  });
+
+  it('15kg 상품명 안에는 5kg 이 들어 있지 않아 조각의 5kg 을 돌려준다', () => {
+    expect(optionUnitTokens('사과 5kg 부사 2개요', '사과 15kg')).toEqual(['5kg']);
+  });
+
+  it('상품명에 단위 숫자가 없으면 조각의 단위 숫자를 모두 돌려준다', () => {
+    expect(optionUnitTokens('한라봉 2kg 3kg', '한라봉')).toEqual(['2kg', '3kg']);
+  });
+});
+
+describe('buildOrderSheet 상품명 안 단위 숫자', () => {
+  it('상품명에 5kg 이 든 상품은 5kg 을 적은 주문만 받고 3kg 을 적은 박서준은 option_mismatch 로 확인 필요가 된다', () => {
+    const sheet = sampleSheet('i3/chat-005.txt', 'i3/products-005.txt');
+    expect(sheet.orderers.map((o) => o.name)).toEqual(['김민지']);
+    expect(sheet.grandTotal).toBe(64000);
+    expect(sheet.needsCheck.map((item) => [item.sender, item.reason])).toEqual([['박서준', 'option_mismatch']]);
+  });
+
+  it('폼 자유 주문 칸도 같은 규칙이라 5kg 상품 칸의 사과 5kg 부사 2개요 는 주문이 되고 3kg 은 확인 필요가 된다', () => {
+    const table: FormTable = {
+      columns: ['이름', '기타 주문'],
+      rows: [
+        ['김민지', '사과 5kg 부사 2개요'],
+        ['박서준', '사과 3kg 부사 1개요'],
+      ],
+    };
+    const products: ProductRow[] = [{ name: '사과 5kg', option: '부사', unitPrice: 32000 }];
+    const sheet = buildOrderSheetFromForm(table, { nameColumn: 0, orderColumns: [1] }, products);
+    expect(sheet.orderers.map((o) => [o.name, o.total])).toEqual([['김민지', 64000]]);
+    expect(sheet.needsCheck.map((item) => [item.sender, item.reason])).toEqual([['박서준', 'option_mismatch']]);
   });
 });
 

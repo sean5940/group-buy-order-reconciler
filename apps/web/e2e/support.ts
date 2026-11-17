@@ -4,49 +4,80 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import type { APIRequestContext, Browser, BrowserContext, Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Browser, BrowserContext, Download, Locator, Page } from '@playwright/test';
 import iconv from 'iconv-lite';
+import { read, utils } from 'xlsx';
 
 import { UX_KEYS } from '../lib/ux-keys';
 
 export const K = {
-  pricingLink: UX_KEYS.groupBuyOrderReconcilerI201PricingLink,
-  consentBanner: UX_KEYS.groupBuyOrderReconcilerI201ConsentBanner,
-  consentAccept: UX_KEYS.groupBuyOrderReconcilerI201ConsentAccept,
-  consentReject: UX_KEYS.groupBuyOrderReconcilerI201ConsentReject,
-  sourceChat: UX_KEYS.groupBuyOrderReconcilerI201SourceChat,
-  sourceForm: UX_KEYS.groupBuyOrderReconcilerI201SourceForm,
-  chatFile: UX_KEYS.groupBuyOrderReconcilerI201ChatFile,
-  formFile: UX_KEYS.groupBuyOrderReconcilerI201FormFile,
+  // 3차 Key. 3차 화면이 쓰는 요소는 모두 이 값으로 찾는다.
+  pricingLink: UX_KEYS.groupBuyOrderReconcilerI301PricingLink,
+  consentBanner: UX_KEYS.groupBuyOrderReconcilerI301ConsentBanner,
+  consentText: UX_KEYS.groupBuyOrderReconcilerI301ConsentText,
+  consentAccept: UX_KEYS.groupBuyOrderReconcilerI301ConsentAccept,
+  consentReject: UX_KEYS.groupBuyOrderReconcilerI301ConsentReject,
+  orderSource: UX_KEYS.groupBuyOrderReconcilerI301OrderSource,
+  sourceChat: UX_KEYS.groupBuyOrderReconcilerI301SourceChat,
+  sourceForm: UX_KEYS.groupBuyOrderReconcilerI301SourceForm,
+  chatFile: UX_KEYS.groupBuyOrderReconcilerI301ChatFile,
+  chatPaste: UX_KEYS.groupBuyOrderReconcilerI301ChatPaste,
+  formFile: UX_KEYS.groupBuyOrderReconcilerI301FormFile,
+  formOrderColumns: UX_KEYS.groupBuyOrderReconcilerI301FormOrderColumns,
+  formOrderColumnsTitle: UX_KEYS.groupBuyOrderReconcilerI301FormOrderColumnsTitle,
+  productTable: UX_KEYS.groupBuyOrderReconcilerI301ProductTable,
+  processButton: UX_KEYS.groupBuyOrderReconcilerI301ProcessButton,
+  orderSection: UX_KEYS.groupBuyOrderReconcilerI301OrderSection,
+  orderTitle: UX_KEYS.groupBuyOrderReconcilerI301OrderTitle,
+  downloadXlsxButton: UX_KEYS.groupBuyOrderReconcilerI301DownloadXlsxButton,
+  downloadButton: UX_KEYS.groupBuyOrderReconcilerI301DownloadButton,
+  upsellNotice: UX_KEYS.groupBuyOrderReconcilerI301UpsellNotice,
+  upsellTitle: UX_KEYS.groupBuyOrderReconcilerI301UpsellTitle,
+  upsellText: UX_KEYS.groupBuyOrderReconcilerI301UpsellText,
+  upsellButton: UX_KEYS.groupBuyOrderReconcilerI301UpsellButton,
+  needsCheckSection: UX_KEYS.groupBuyOrderReconcilerI301NeedsCheckSection,
+  needsCheckTitle: UX_KEYS.groupBuyOrderReconcilerI301NeedsCheckTitle,
+  bankSection: UX_KEYS.groupBuyOrderReconcilerI301BankSection,
+  bankTitle: UX_KEYS.groupBuyOrderReconcilerI301BankTitle,
+  bankFile: UX_KEYS.groupBuyOrderReconcilerI301BankFile,
+  bankPaste: UX_KEYS.groupBuyOrderReconcilerI301BankPaste,
+  bankError: UX_KEYS.groupBuyOrderReconcilerI301BankError,
+  bankPreset: UX_KEYS.groupBuyOrderReconcilerI301BankPreset,
+  nameColumn: UX_KEYS.groupBuyOrderReconcilerI301NameColumn,
+  nameColumnLabel: UX_KEYS.groupBuyOrderReconcilerI301NameColumnLabel,
+  amountColumn: UX_KEYS.groupBuyOrderReconcilerI301AmountColumn,
+  amountColumnLabel: UX_KEYS.groupBuyOrderReconcilerI301AmountColumnLabel,
+  reconcileButton: UX_KEYS.groupBuyOrderReconcilerI301ReconcileButton,
+  reconcileSection: UX_KEYS.groupBuyOrderReconcilerI301ReconcileSection,
+  reconcileTitle: UX_KEYS.groupBuyOrderReconcilerI301ReconcileTitle,
+  unmatchedGroup: UX_KEYS.groupBuyOrderReconcilerI301UnmatchedGroup,
+  unmatchedTitle: UX_KEYS.groupBuyOrderReconcilerI301UnmatchedTitle,
+  mismatchGroup: UX_KEYS.groupBuyOrderReconcilerI301MismatchGroup,
+  mismatchTitle: UX_KEYS.groupBuyOrderReconcilerI301MismatchTitle,
+  unpaidGroup: UX_KEYS.groupBuyOrderReconcilerI301UnpaidGroup,
+  unpaidTitle: UX_KEYS.groupBuyOrderReconcilerI301UnpaidTitle,
+  paidGroup: UX_KEYS.groupBuyOrderReconcilerI301PaidGroup,
+  paidTitle: UX_KEYS.groupBuyOrderReconcilerI301PaidTitle,
+  toolLink: UX_KEYS.groupBuyOrderReconcilerI302ToolLink,
+  pricingTitle: UX_KEYS.groupBuyOrderReconcilerI302PricingTitle,
+  freeTitle: UX_KEYS.groupBuyOrderReconcilerI302FreeTitle,
+  paidPlanTitle: UX_KEYS.groupBuyOrderReconcilerI302PaidTitle,
+  emailInput: UX_KEYS.groupBuyOrderReconcilerI302EmailInput,
+  submitButton: UX_KEYS.groupBuyOrderReconcilerI302SubmitButton,
+  emailError: UX_KEYS.groupBuyOrderReconcilerI302EmailError,
+  offlineMessage: UX_KEYS.groupBuyOrderReconcilerI302OfflineMessage,
+  // 3차에 없어 2차 Key 로 남는 것(2차 시험이 쓴다).
   formNameColumn: UX_KEYS.groupBuyOrderReconcilerI201FormNameColumn,
-  formOrderColumns: UX_KEYS.groupBuyOrderReconcilerI201FormOrderColumns,
-  productTable: UX_KEYS.groupBuyOrderReconcilerI201ProductTable,
-  processButton: UX_KEYS.groupBuyOrderReconcilerI201ProcessButton,
   formatError: UX_KEYS.groupBuyOrderReconcilerI201FormatError,
   limitNotice: UX_KEYS.groupBuyOrderReconcilerI201LimitNotice,
   limitTitle: UX_KEYS.groupBuyOrderReconcilerI201LimitTitle,
   limitText: UX_KEYS.groupBuyOrderReconcilerI201LimitText,
   upgradeButton: UX_KEYS.groupBuyOrderReconcilerI201UpgradeButton,
-  orderSection: UX_KEYS.groupBuyOrderReconcilerI201OrderSection,
-  downloadButton: UX_KEYS.groupBuyOrderReconcilerI201DownloadButton,
-  needsCheckSection: UX_KEYS.groupBuyOrderReconcilerI201NeedsCheckSection,
-  bankSection: UX_KEYS.groupBuyOrderReconcilerI201BankSection,
-  bankFile: UX_KEYS.groupBuyOrderReconcilerI201BankFile,
-  bankPaste: UX_KEYS.groupBuyOrderReconcilerI201BankPaste,
-  bankError: UX_KEYS.groupBuyOrderReconcilerI201BankError,
-  nameColumn: UX_KEYS.groupBuyOrderReconcilerI201NameColumn,
-  amountColumn: UX_KEYS.groupBuyOrderReconcilerI201AmountColumn,
-  reconcileButton: UX_KEYS.groupBuyOrderReconcilerI201ReconcileButton,
-  reconcileSection: UX_KEYS.groupBuyOrderReconcilerI201ReconcileSection,
-  unmatchedGroup: UX_KEYS.groupBuyOrderReconcilerI201UnmatchedGroup,
   suggestList: UX_KEYS.groupBuyOrderReconcilerI201SuggestList,
   suggestAccept: UX_KEYS.groupBuyOrderReconcilerI201SuggestAccept,
   linkButton: UX_KEYS.groupBuyOrderReconcilerI201LinkButton,
   linkPicker: UX_KEYS.groupBuyOrderReconcilerI201LinkPicker,
   linkConfirm: UX_KEYS.groupBuyOrderReconcilerI201LinkConfirm,
-  mismatchGroup: UX_KEYS.groupBuyOrderReconcilerI201MismatchGroup,
-  unpaidGroup: UX_KEYS.groupBuyOrderReconcilerI201UnpaidGroup,
-  paidGroup: UX_KEYS.groupBuyOrderReconcilerI201PaidGroup,
   amountCheckGroup: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckGroup,
   amountCheckTitle: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckTitle,
   reminderSection: UX_KEYS.groupBuyOrderReconcilerI201ReminderSection,
@@ -55,10 +86,6 @@ export const K = {
   reminderFooter: UX_KEYS.groupBuyOrderReconcilerI201ReminderFooter,
   reminderCopy: UX_KEYS.groupBuyOrderReconcilerI201ReminderCopy,
   reminderCopied: UX_KEYS.groupBuyOrderReconcilerI201ReminderCopied,
-  pricingTitle: UX_KEYS.groupBuyOrderReconcilerI202PricingTitle,
-  emailInput: UX_KEYS.groupBuyOrderReconcilerI202EmailInput,
-  submitButton: UX_KEYS.groupBuyOrderReconcilerI202SubmitButton,
-  emailError: UX_KEYS.groupBuyOrderReconcilerI202EmailError,
   doneMessage: UX_KEYS.groupBuyOrderReconcilerI202DoneMessage,
 } as const;
 
@@ -334,10 +361,20 @@ export async function pageOrigin(page: Page): Promise<string> {
   return page.evaluate(() => location.origin);
 }
 
-// analytics-spec 7절 이벤트 열일곱 개의 허용 매개변수. 이벤트 이름 → 매개변수 이름 → 허용 값.
-// 값이 없는 이벤트는 빈 객체다. 단언은 쓰는 쪽 시험 몸에서 한다.
+const BANK_PRESETS: readonly string[] = ['kakaobank', 'tossbank', 'kb', 'shinhan', 'woori', 'hana', 'nh', 'none'];
+
+// 2차 analytics-spec 7절 이벤트 열일곱 개에 3차 analytics-spec 이벤트를 합친 스물다섯 개의 허용 매개변수.
+// 이벤트 이름 → 매개변수 이름 → 허용 값. 값이 없는 이벤트는 빈 객체다. 단언은 쓰는 쪽 시험 몸에서 한다.
 export const EVENT_PARAMS: Record<string, Record<string, readonly string[]>> = {
-  order_sheet_download: { format: ['csv'], people_bucket: ['1-10', '11-30', '31+'] },
+  order_sheet_download: { format: ['csv', 'xlsx'], people_bucket: ['1-10', '11-30', '31+'] },
+  order_sheet_xlsx_download: {},
+  bank_parsed: { bank_format: ['csv', 'xls', 'xlsx', 'paste'], bank_preset: BANK_PRESETS },
+  bank_preset_recognized: {},
+  bank_columns_edit: { bank_preset: BANK_PRESETS.filter((preset) => preset !== 'none') },
+  bank_input_attempt: {},
+  bank_encrypted_fail: {},
+  upsell_pricing_view: {},
+  upsell_preregister_submit: {},
   chat_parsed: {
     format: ['mobile_txt', 'pc_txt', 'pc_csv', 'en_txt', 'unknown'],
     orders_bucket: ['0', '1-10', '11-30', '31+'],
@@ -348,20 +385,37 @@ export const EVENT_PARAMS: Record<string, Record<string, readonly string[]>> = {
   input_unreadable: { source: ['chat', 'form'] },
   reconcile_complete: {
     bank_format: ['csv', 'xls', 'xlsx', 'paste'],
+    bank_preset: BANK_PRESETS,
     unmatched_bucket: ['0', '1-3', '4-10', '11+'],
     unpaid_bucket: ['0', '1-3', '4-10', '11+'],
   },
-  bank_parse_failed: { bank_format: ['csv', 'xls', 'xlsx', 'paste', 'unknown'] },
+  bank_parse_failed: {
+    bank_format: ['csv', 'xls', 'xlsx', 'paste', 'unknown'],
+    reason: ['encrypted', 'no_header', 'no_table', 'extension', 'unreadable'],
+  },
   name_suggest_shown: { suggest_bucket: ['1-3', '4-10', '11+'] },
   name_suggest_accept: {},
   reminder_shown: { unpaid_bucket: ['1-3', '4-10', '11+'] },
   reminder_copy: { footer: ['on', 'off'], unpaid_bucket: ['1-3', '4-10', '11+'] },
   footer_first_visit: {},
-  pricing_view: { trigger: ['nav', 'limit_30'] },
+  pricing_view: { trigger: ['nav', 'limit_30', 'sheet_upsell'] },
   limit_pricing_view: {},
-  upgrade_click: {},
+  upgrade_click: { trigger: ['sheet_upsell'] },
   preregister_submit: {},
   limit_preregister_submit: {},
+};
+
+export type BankFailReason = 'encrypted' | 'no_header' | 'extension' | 'unreadable' | 'no_table';
+
+// E3: 거래내역을 읽지 못했을 때 bank_error 에 보이는 문구. 키는 bank_parse_failed 의 reason 값과 같다.
+export const BANK_ERROR_TEXT: Record<BankFailReason, string> = {
+  encrypted:
+    '암호가 걸린 파일이라 열 수 없어요. 은행 앱에서 암호 없이 다시 받거나, CSV 파일로 받거나, 거래내역 표를 복사해 아래 칸에 붙여 넣어 주세요.',
+  no_header: '거래내역에서 열 제목 줄을 찾지 못했어요. CSV, xls, xlsx 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
+  extension: 'CSV, xls, xlsx 파일만 넣을 수 있어요.',
+  unreadable:
+    '파일을 읽지 못했어요. 파일이 깨졌을 수 있어요. 은행 앱에서 다시 받거나 거래내역 표를 복사해 아래 칸에 붙여 넣어 주세요.',
+  no_table: '거래내역에서 표를 찾지 못했어요. CSV, xls, xlsx 파일이나 은행 앱에서 복사한 표를 넣어 주세요.',
 };
 
 const EMULATOR = 'http://127.0.0.1:8080';
@@ -405,6 +459,91 @@ export async function clickDownload(page: Page): Promise<void> {
   await downloading;
 }
 
+// 아무 단추나 누르고 내려받기가 시작될 때까지 기다려 내려받기 객체를 돌려준다.
+export async function clickAndDownload(trigger: Locator): Promise<Download> {
+  const downloading = trigger.page().waitForEvent('download');
+  await trigger.click();
+  return downloading;
+}
+
+export async function downloadBytes(download: Download): Promise<Buffer> {
+  return readFileSync(await download.path());
+}
+
+// CSV 가 수식으로 읽히지 않게 앞에 붙인 작은따옴표를 뗀다.
+export function unguard(text: string): string {
+  return text.startsWith("'") ? text.slice(1) : text;
+}
+
+// 따옴표를 아는 쉼표 분리. 따옴표 안의 쉼표와 두 겹 따옴표를 처리한다.
+function splitCsvLine(line: string): string[] {
+  const chars = [...line];
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let index = 0; index < chars.length; index += 1) {
+    const char = chars[index] ?? '';
+    if (quoted) {
+      if (char === '"' && chars[index + 1] === '"') {
+        cell += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === ',') {
+      cells.push(cell);
+      cell = '';
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell);
+  return cells;
+}
+
+// 내려받은 CSV 를 빈 줄로 나뉜 묶음, 줄, 칸 순서로 나눈다. BOM 3바이트와 끝 줄바꿈은 뗀다.
+export function csvBlocks(bytes: Buffer): string[][][] {
+  const body = bytes.subarray(3).toString('utf8').replace(/\r\n$/, '');
+  return body.split('\r\n\r\n').map((block) => block.split('\r\n').map(splitCsvLine));
+}
+
+export type GridCell = { text: string; type: string };
+
+// 내려받은 xlsx 를 SheetJS 로 다시 읽어 시트마다 칸 글자와 칸 형식(t)의 격자로 만든다. 빈 칸은 글자 ''·형식 '' 이다.
+export function readXlsx(bytes: Buffer): { names: string[]; grids: Record<string, GridCell[][]> } {
+  const book = read(bytes, { type: 'buffer' });
+  const grids: Record<string, GridCell[][]> = {};
+  for (const name of book.SheetNames) {
+    const sheet = book.Sheets[name];
+    const ref = sheet?.['!ref'];
+    const grid: GridCell[][] = [];
+    if (sheet && ref) {
+      const range = utils.decode_range(ref);
+      for (let r = range.s.r; r <= range.e.r; r += 1) {
+        const row: GridCell[] = [];
+        for (let c = range.s.c; c <= range.e.c; c += 1) {
+          const cell = sheet[utils.encode_cell({ r, c })];
+          row.push(cell ? { text: String(cell.v ?? ''), type: cell.t } : { text: '', type: '' });
+        }
+        grid.push(row);
+      }
+    }
+    grids[name] = grid;
+  }
+  return { names: [...book.SheetNames], grids };
+}
+
+// 첫 행에서 그 머리의 열을 찾아 모든 행에서 뺀다. 그 머리가 없으면 그대로 돌려준다.
+export function withoutColumn(rows: string[][], header: string): string[][] {
+  const index = rows[0]?.indexOf(header) ?? -1;
+  if (index < 0) return rows;
+  return rows.map((row) => row.filter((_, column) => column !== index));
+}
+
 export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; body: string };
 
 // 컨텍스트 안 모든 페이지의 요청을 모은다. 본문은 UTF-8 글로 푼다.
@@ -443,6 +582,23 @@ export function foreignScriptHosts(records: readonly RequestRecord[], origin: st
   return records
     .filter((record) => record.resourceType === 'script' && new URL(record.url).origin !== origin)
     .map((record) => new URL(record.url).hostname);
+}
+
+// 호스트가 googletagmanager.com 이나 google-analytics.com 으로 끝나는 요청의 URL.
+export function googleHosts(records: readonly RequestRecord[]): string[] {
+  return records
+    .filter((record) => {
+      const host = new URL(record.url).hostname;
+      return host.endsWith('googletagmanager.com') || host.endsWith('google-analytics.com');
+    })
+    .map((record) => record.url);
+}
+
+// 자원 종류가 script 이고 출처가 origin 과 같은 요청의 경로.
+export function sameOriginScriptPaths(records: readonly RequestRecord[], origin: string): string[] {
+  return records
+    .filter((record) => record.resourceType === 'script' && new URL(record.url).origin === origin)
+    .map((record) => new URL(record.url).pathname);
 }
 
 // 이름이나 매개변수 값이 EVENT_PARAMS 표에 없는 이벤트를 `이름.키=값` 으로 모은다. 이름이 표에 없으면 이름만 적는다.

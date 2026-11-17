@@ -16,6 +16,7 @@ import {
   LOADING_DELAY_MS,
   applyOutcome,
   canProcess,
+  changeProductText,
   chooseNameColumn,
   chooseSource,
   inputSourceName,
@@ -30,7 +31,7 @@ import {
   type LedgerState,
   type OrderSource,
   type ProcessOutcome,
-} from './ledger-state';
+} from '@/lib/session/ledger-state';
 
 const FORMAT_ERROR =
   '읽을 수 없는 파일이에요. 카카오톡 대화 내보내기 가운데 모바일 txt(한국어·영어), PC txt(한국어·영어), PC csv 만 읽을 수 있어요.';
@@ -41,8 +42,8 @@ const EXPORT_STEPS = [
 ];
 const FORM_ERROR = '폼 응답 CSV 에서 열 제목 줄을 찾지 못했어요. 첫 줄이 질문 제목인 CSV 를 넣어 주세요.';
 const SOURCES: { value: OrderSource; label: string; uxKey: string }[] = [
-  { value: 'chat', label: '카톡 대화', uxKey: UX_KEYS.groupBuyOrderReconcilerI201SourceChat },
-  { value: 'form', label: '폼 응답 CSV', uxKey: UX_KEYS.groupBuyOrderReconcilerI201SourceForm },
+  { value: 'chat', label: '카톡 대화', uxKey: UX_KEYS.groupBuyOrderReconcilerI301SourceChat },
+  { value: 'form', label: '폼 응답 CSV', uxKey: UX_KEYS.groupBuyOrderReconcilerI301SourceForm },
 ];
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 const SELECT_CLASS = `h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none ${FOCUS_RING}`;
@@ -140,7 +141,7 @@ function LoadingBlock(props: { sourceName: string; source: OrderSource }): JSX.E
 
 function SourceRadios(props: { source: OrderSource }): JSX.Element {
   return (
-    <fieldset data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201OrderSource}>
+    <fieldset data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301OrderSource}>
       <legend data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201OrderSourceTitle} className="mb-2 text-sm font-semibold">
         주문을 받은 곳
       </legend>
@@ -209,7 +210,7 @@ function ChatInput(props: { state: LedgerState; hydrated: boolean }): JSX.Elemen
             variant="outline"
             aria-describedby="chat-file-help"
             disabled={!hydrated}
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ChatFile}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ChatFile}
             className={cn(error?.kind === 'format' && 'border-2 border-status-unpaid')}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -256,7 +257,7 @@ function ChatInput(props: { state: LedgerState; hydrated: boolean }): JSX.Elemen
         <Label htmlFor="chat-paste">또는 대화 내용 붙여 넣기</Label>
         <Textarea
           id="chat-paste"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ChatPaste}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ChatPaste}
           placeholder="내보낸 대화 내용을 그대로 붙여 넣기"
           value={state.chatPaste}
           onChange={(event) => {
@@ -300,8 +301,8 @@ function FormColumns(props: { form: FormState; columns: string[] }): JSX.Element
         </select>
       </div>
 
-      <fieldset data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormOrderColumns} className="flex flex-col gap-2">
-        <legend data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormOrderColumnsTitle} className="text-sm font-semibold">
+      <fieldset data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301FormOrderColumns} className="flex flex-col gap-2">
+        <legend data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301FormOrderColumnsTitle} className="text-sm font-semibold">
           주문 열(하나 이상)
         </legend>
         <p className="text-sm text-muted-foreground">
@@ -368,7 +369,7 @@ function FormInput(props: { form: FormState; hydrated: boolean }): JSX.Element {
             variant="outline"
             aria-describedby={form.table ? undefined : 'form-file-help'}
             disabled={!hydrated}
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201FormFile}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301FormFile}
             className={cn(form.error && 'border-2 border-status-unpaid')}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -427,14 +428,14 @@ export function IntakeSection(): JSX.Element {
         <Label htmlFor="product-table">상품표</Label>
         <Textarea
           id="product-table"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ProductTable}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ProductTable}
           placeholder="사과 5kg 부사 32000"
           aria-invalid={error?.kind === 'product' || undefined}
           aria-describedby="product-table-help"
           value={state.productText}
           onChange={(event) => {
             const text = event.target.value;
-            updateLedgerState((s) => ({ ...s, productText: text }));
+            updateLedgerState((s) => changeProductText(s, text));
           }}
         />
         <div id="product-table-help">
@@ -458,7 +459,7 @@ export function IntakeSection(): JSX.Element {
 
       <Button
         type="button"
-        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ProcessButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ProcessButton}
         className="w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
         disabled={!canProcess(state) || state.processing}
         onClick={() => void startProcessing()}

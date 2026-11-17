@@ -100,13 +100,17 @@ function containsToken(text: string, token: string): boolean {
   return false;
 }
 
+/** 조각의 단위 숫자에서 상품명에 든 것을 뺀다. 상품명 안 단위 숫자(`사과 5kg`)는 옵션이 아니라 상품명의 일부다. */
+export function optionUnitTokens(fragment: string, productName: string): string[] {
+  const name = normalizeUnits(productName);
+  return unitTokens(fragment).filter((token) => !containsToken(name, token));
+}
+
 // 조각에서 찾은 상품에 대해 단위 숫자가 상품표와 다른가. 상품명에 든 단위 숫자(`사과 5kg`)는 상품명의 일부라 뺀다.
 function hasOptionMismatch(rawPiece: string, row: ProductRow, catalog: CatalogRow[]): boolean {
   const name = compact(row.name);
   const options = catalog.filter((entry) => entry.name === name).map((entry) => normalizeUnits(entry.option));
-  return unitTokens(rawPiece)
-    .filter((token) => !containsToken(normalizeUnits(name), token))
-    .some((token) => !options.some((option) => containsToken(option, token)));
+  return optionUnitTokens(rawPiece, row.name).some((token) => !options.some((option) => containsToken(option, token)));
 }
 
 function findRow(piece: string, catalog: CatalogRow[]): ProductRow | 'ambiguous' | null {

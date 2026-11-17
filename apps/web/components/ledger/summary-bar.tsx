@@ -7,7 +7,7 @@ import { UX_KEYS } from '@/lib/ux-keys';
 
 import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
-import { linkedCount, pressReset, summaryOf } from './ledger-state';
+import { linkedCount, pressReset, summaryOf } from '@/lib/session/ledger-state';
 
 // ① 단계를 접은 한 줄 요약(UXDR-0001). 넣은 대화 이름과 건수, 「파일 다시 넣기」.
 export function SummaryBar(): JSX.Element | null {

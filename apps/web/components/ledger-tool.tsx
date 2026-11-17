@@ -6,14 +6,14 @@ import { Lock } from 'lucide-react';
 
 import { BankSection } from '@/components/ledger/bank-section';
 import { IntakeSection } from '@/components/ledger/intake-section';
-import { pressWordmark, shouldConfirmLeave } from '@/components/ledger/ledger-state';
+import { pressWordmark, shouldConfirmLeave } from '@/lib/session/ledger-state';
 import { LimitNotice } from '@/components/ledger/limit-notice';
 import { NeedsCheckSection } from '@/components/ledger/needs-check-section';
 import { OrderSection } from '@/components/ledger/order-section';
 import { ReconcileSection } from '@/components/ledger/reconcile-section';
 import { ReminderSection } from '@/components/ledger/reminder-section';
 import { SummaryBar } from '@/components/ledger/summary-bar';
-import { prefetchWorkbookReader } from '@/lib/bank/load-workbook-reader';
+import { prefetchSheetModules } from '@/lib/sheet/load-sheet-modules';
 import { updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -26,9 +26,9 @@ export function LedgerTool(props: { faq: ReactNode }): JSX.Element {
   const resultSheet = state.stage === 'result' ? state.sheet : null;
   const confirmLeave = shouldConfirmLeave(state);
 
-  // 거래내역 엑셀을 넣기 전에 엑셀 읽기 모듈을 미리 받아 둔다.
+  // 거래내역 엑셀을 넣거나 주문표 엑셀을 받기 전에 엑셀 읽기·쓰기 모듈을 미리 받아 둔다.
   useEffect(() => {
-    prefetchWorkbookReader();
+    prefetchSheetModules();
   }, []);
 
   // 결과가 메모리에 있을 때 탭을 닫거나 새로고침하면 브라우저 기본 떠나기 확인을 띄운다.
@@ -54,7 +54,7 @@ export function LedgerTool(props: { faq: ReactNode }): JSX.Element {
           </button>
           <Link
             href="/pricing/"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201PricingLink}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301PricingLink}
             className={`inline-flex min-h-11 items-center rounded-md px-2 font-semibold text-primary ${FOCUS_RING}`}
           >
             가격 안내

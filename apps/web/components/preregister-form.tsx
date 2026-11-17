@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { pricingTrigger, track, type PricingTrigger } from '@/lib/analytics/events';
+import { preregisterSubmitEvents } from '@/lib/limits';
 import { submitPreregistration } from '@/lib/preregister/submit';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -56,10 +57,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
     if (next === 'done') {
       setDoneEmail(value);
       // 이메일은 매개변수에 넣지 않는다(UX-02 done).
-      track({ name: 'preregister_submit', params: {} });
-      if ((props.entry ?? pricingTrigger(window.location.search)) === 'limit_30') {
-        track({ name: 'limit_preregister_submit', params: {} });
-      }
+      preregisterSubmitEvents(props.entry ?? pricingTrigger(window.location.search)).forEach(track);
     } else if (next === 'invalid') {
       inputRef.current?.focus();
     }
@@ -101,7 +99,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
           readOnly={loading}
           aria-invalid={stage === 'invalid' || undefined}
           aria-describedby="preregister-email-help"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202EmailInput}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302EmailInput}
           className="read-only:bg-muted"
           onChange={() => setStage(stageAfterEdit)}
         />
@@ -109,7 +107,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
           {errorText ? (
             <p
               role="alert"
-              data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202EmailError}
+              data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302EmailError}
               className="flex items-start gap-2 text-sm text-status-unpaid"
             >
               <TriangleExclamationPoint aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -123,7 +121,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
       {stage === 'offline' && (
         <p
           role="status"
-          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202OfflineMessage}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302OfflineMessage}
           className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm"
         >
           <WifiOff aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -132,7 +130,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
       )}
       <Button
         type="submit"
-        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202SubmitButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302SubmitButton}
         className="w-full"
         disabled={!hydrated || loading}
       >

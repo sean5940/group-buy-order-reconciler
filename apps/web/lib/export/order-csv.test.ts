@@ -5,7 +5,7 @@ import { parseKakaoChat } from '@/lib/chat/parse-kakao';
 import { buildOrderSheet, type OptionTotal, type OrderSheet, type OrdererSheet } from '@/lib/orders/build-order-sheet';
 import { parseProductTable } from '@/lib/products/parse-product-table';
 
-import { orderSheetCsv, orderSheetFileName } from './order-csv';
+import { orderSheetCsv, orderSheetFileName, orderSheetXlsxFileName } from './order-csv';
 
 const BOM = String.fromCharCode(0xfeff);
 
@@ -94,5 +94,17 @@ describe('orderSheetCsv', () => {
 describe('orderSheetFileName', () => {
   it('날짜를 월·일 두 자리로 채워 공구주문표_YYYYMMDD.csv 로 쓴다', () => {
     expect(orderSheetFileName(new Date(2026, 10, 4))).toBe('공구주문표_20261104.csv');
+  });
+});
+
+describe('orderSheetXlsxFileName', () => {
+  it('날짜를 공구주문표_YYYYMMDD.xlsx 로 쓴다', () => {
+    expect(orderSheetXlsxFileName(new Date(2026, 10, 18))).toBe('공구주문표_20261118.xlsx');
+  });
+});
+
+describe('orderSheetCsv 의 빈 주문표', () => {
+  it('주문이 0건이면 머리 줄 둘을 빈 줄 하나로 가른 바이트를 낸다', () => {
+    expect(orderSheetCsv(sheetOf([]))).toBe(`${BOM}주문자,상품,옵션,수량,금액\r\n\r\n상품,옵션,발주 수량\r\n`);
   });
 });
