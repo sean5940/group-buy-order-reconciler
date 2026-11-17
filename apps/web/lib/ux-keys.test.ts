@@ -104,10 +104,10 @@ describe('UX_KEYS 레지스트리', () => {
     expect([...i2Values].sort()).toEqual([...I2_KEYS_FROM_BRIEF].sort());
   });
 
-  it('1차 Key 51개가 아직 남아 있다(TASK-2 가 지운다)', () => {
+  it('1차 Key 가 하나도 남지 않고 전체가 76개다', () => {
     const firstValues = values.filter((v) => v.startsWith(FIRST_PREFIX));
-    expect(firstValues).toHaveLength(51);
-    expect(values).toHaveLength(76 + 51);
+    expect(firstValues).toHaveLength(0);
+    expect(values).toHaveLength(76);
   });
 
   it('값이 서로 겹치지 않는다', () => {
