@@ -11,6 +11,8 @@ import { BANK_FILE_ACCEPT, bankFormatOf } from '@/lib/bank/bank-format';
 import { loadWorkbookReader } from '@/lib/bank/load-workbook-reader';
 import { decodeBankFile } from '@/lib/bank/parse-bank';
 import type { WorkbookResult } from '@/lib/bank/read-workbook';
+import { footerLine } from '@/lib/reminder/reminder-text';
+import { siteOrigin } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -93,7 +95,7 @@ function BankErrorText(props: { children: ReactNode }): JSX.Element {
 }
 
 function startReconcile(): void {
-  const { state, events } = runReconcile(getLedgerState());
+  const { state, events } = runReconcile(getLedgerState(), footerLine(siteOrigin()));
   updateLedgerState(() => state);
   events.forEach(track);
 }

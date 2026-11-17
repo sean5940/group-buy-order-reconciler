@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { parseBankTable } from '@/lib/bank/parse-bank';
+import { footerLine } from '@/lib/reminder/reminder-text';
+
+import { editReminder } from './reminder-state';
 
 import {
   acceptSuggestion,
@@ -36,6 +39,7 @@ import {
   toggleOrderColumn,
   togglePicker,
   unlinkDeposits,
+  visibleReminder,
   type ChatFile,
   type LedgerState,
   type ProcessOutcome,
@@ -47,6 +51,13 @@ function fixture(name: string): string {
 
 function fileOf(name: string): ChatFile {
   return { name, arrayBuffer: async () => new ArrayBuffer(0) };
+}
+
+const FOOTER = footerLine('https://gonggu.example');
+
+// 화면의 「입금 맞춰 보기」 처럼 꼬리말 줄을 함께 넘겨 대조한다.
+function reconcileNow(state: LedgerState): ReturnType<typeof runReconcile> {
+  return runReconcile(state, FOOTER);
 }
 
 const ANDROID_CHAT = fixture('chat-android.txt');
@@ -263,7 +274,7 @@ describe('다시 넣기와 떠나기 확인', () => {
   it('대조한 뒤 워드마크로 비워도 스크롤 요청 번호는 이어 세어 다음 대조에서 다시 스크롤한다', () => {
     const cleared = pressWordmark(reconciledState());
     expect(cleared).toEqual({ ...initialLedgerState, reconcileScrollRequest: 1 });
-    const again = runReconcile(readBank({ ...resultState(), reconcileScrollRequest: 1 }, BANK_CSV, 'csv').state);
+    const again = reconcileNow(readBank({ ...resultState(), reconcileScrollRequest: 1 }, BANK_CSV, 'csv').state);
     expect(again.state.reconcileScrollRequest).toBe(2);
   });
 
@@ -285,7 +296,7 @@ const BANK_CSV = fixture('bank.csv');
 
 // 표본 거래내역으로 대조까지 마친 화면.
 function reconciledState(): LedgerState {
-  return runReconcile(readBank(resultState(), BANK_CSV, 'csv').state).state;
+  return reconcileNow(readBank(resultState(), BANK_CSV, 'csv').state).state;
 }
 
 describe('거래내역 넣기와 대조', () => {
@@ -318,12 +329,12 @@ describe('거래내역 넣기와 대조', () => {
   });
 
   it('입금 맞춰 보기를 두 번 눌러도 reconcile_complete 는 처음 한 번만 만든다', () => {
-    const first = runReconcile(readBank(resultState(), BANK_CSV, 'csv').state);
+    const first = reconcileNow(readBank(resultState(), BANK_CSV, 'csv').state);
     expect(first.events.filter((event) => event.name === 'reconcile_complete')).toEqual([
       { name: 'reconcile_complete', params: { bank_format: 'csv', unmatched_bucket: '1-3', unpaid_bucket: '1-3' } },
     ]);
     expect(reconcileResultOf(first.state)).not.toBeNull();
-    expect(runReconcile(first.state).events).toEqual([]);
+    expect(reconcileNow(first.state).events).toEqual([]);
   });
 
   it('주문표를 새로 만들면 거래내역·대조 결과·보고 기록이 지워진다', () => {
@@ -422,14 +433,14 @@ describe('손으로 잇기', () => {
 
   it('잇거나 취소한 뒤 입금 맞춰 보기를 다시 눌러도 reconcile_complete 를 다시 만들지 않는다', () => {
     const linked = linkDeposit(reconciledState(), 'd5', '최유나');
-    expect(runReconcile(linked).events).toEqual([]);
-    expect(runReconcile(unlinkDeposits(linked, ['d5'])).events).toEqual([]);
+    expect(reconcileNow(linked).events).toEqual([]);
+    expect(reconcileNow(unlinkDeposits(linked, ['d5'])).events).toEqual([]);
   });
 });
 
 // 1차 표본 주문표에 bank-suggest.csv 로 대조한 화면. d2 는 서준 62,000원, d4 는 이하눌 50,000원이다.
 function suggestState(): LedgerState {
-  return runReconcile(readBank(resultState(), fixture('i2/bank-suggest.csv'), 'csv').state).state;
+  return reconcileNow(readBank(resultState(), fixture('i2/bank-suggest.csv'), 'csv').state).state;
 }
 
 function statusOf(state: LedgerState, name: string): string | undefined {
@@ -440,7 +451,7 @@ describe('금액 확인 필요와 유사 이름 제안', () => {
   it('합계 0원 주문자가 있으면 금액 확인 필요 묶음이 맨 아래에 오고 0건 묶음은 빠진다', () => {
     const products = fixture('i2/products-007.txt');
     const sheet = applyOutcome(initialLedgerState, processChat(fixture('i2/chat-007.txt'), products), 'chat-007.txt');
-    const reconciled = runReconcile(readBank(sheet, fixture('i2/bank-007.csv'), 'csv').state).state;
+    const reconciled = reconcileNow(readBank(sheet, fixture('i2/bank-007.csv'), 'csv').state).state;
     const result = reconcileResultOf(reconciled);
     expect(result && resultGroups(result).map((group) => group.status)).toEqual(['unmatched', 'mismatch', 'amount_check']);
   });
@@ -461,9 +472,41 @@ describe('금액 확인 필요와 유사 이름 제안', () => {
   it('미입금 둘과 덜 낸 금액 불일치 둘이 있으면 reconcile_complete 의 남은 금액 사람 수가 4-10 이다', () => {
     // 박서준(주문 62,000원)과 이하늘(주문 105,000원)이 덜 내고 김민지·최유나는 내지 않은 거래내역.
     const paste = ['거래일시,보낸분,입금액', '2026-11-15 10:00,박서준,40000', '2026-11-15 10:05,이하늘,50000'].join('\n');
-    const { events } = runReconcile(readBank(resultState(), paste, 'paste').state);
-    expect(events).toEqual([
+    const { events } = reconcileNow(readBank(resultState(), paste, 'paste').state);
+    expect(events.filter((event) => event.name === 'reconcile_complete')).toEqual([
       { name: 'reconcile_complete', params: { bank_format: 'paste', unmatched_bucket: '0', unpaid_bucket: '4-10' } },
     ]);
+  });
+});
+
+describe('미입금 안내 문구', () => {
+  it('bank-reminder.csv 로 처음 대조하면 안내 문구 칸이 꼬리말까지 일곱 줄로 채워진다', () => {
+    const state = reconcileNow(readBank(resultState(), fixture('i2/bank-reminder.csv'), 'csv').state).state;
+    expect(state.reminder?.text.split('\n')).toEqual([
+      '공구 입금 안내드려요.',
+      '아래 분들은 아직 입금이 확인되지 않았어요.',
+      '김민지 님 111,000원',
+      '최유나 님 30,000원',
+      '박서준 님 22,000원',
+      '입금하신 분은 말씀해 주세요.',
+      FOOTER,
+    ]);
+  });
+
+  it('칸을 고친 뒤 최유나엄마 입금을 최유나에게 이으면 최유나 줄이 빠진 글로 다시 채우고 알림을 켠다', () => {
+    const reconciled = reconciledState();
+    const edited = { ...reconciled, reminder: reconciled.reminder && editReminder(reconciled.reminder, '계좌 적은 글') };
+    const linked = linkDeposit(edited, 'd5', '최유나');
+    expect(linked.reminder?.text).not.toContain('최유나 님');
+    expect(linked.reminder?.text).toContain('박서준 님 22,000원');
+    expect(linked.reminder?.refilled).toBe(true);
+  });
+
+  it('남은 금액이 있는 주문자가 모두 없어지면 안내 문구 묶음을 그리지 않는다', () => {
+    const reconciled = reconciledState();
+    expect(visibleReminder(reconciled)).not.toBeNull();
+    // 최유나엄마 30,000원은 최유나에게, 정도윤 25,000원은 박서준(22,000원 덜 냄)에게 이으면 남은 금액이 있는 사람이 없다.
+    const settled = linkDeposit(linkDeposit(reconciled, 'd5', '최유나'), 'd6', '박서준');
+    expect(visibleReminder(settled)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import {
   countBucket,
   reconcileCompleteEvent,
   suggestBucket,
+  unpaidBucket,
   type AnalyticsEvent,
   type InputSource,
 } from '@/lib/analytics/events';
@@ -23,6 +24,9 @@ import {
 import { parseProductTable } from '@/lib/products/parse-product-table';
 import { reconcile, reminderTargets, type OrdererResult, type ReconcileResult } from '@/lib/reconcile/reconcile';
 import { suggestOrderers } from '@/lib/reconcile/suggest';
+import { hasFooter } from '@/lib/reminder/reminder-text';
+
+import { createReminder, finishCopy, syncReminder, type ReminderState } from './reminder-state';
 
 /** 처리를 시작하고 이 시간이 지나도 안 끝났으면 읽는 중 표시를 켠다(UX-01 loading). */
 export const LOADING_DELAY_MS = 300;
@@ -129,6 +133,8 @@ export interface LedgerState {
   reconcileReported: boolean;
   /** 이 주문표로 name_suggest_shown 을 이미 만들었다. */
   suggestReported: boolean;
+  /** 미입금 안내 문구 칸. 처음 대조할 때 만들고 주문표·거래내역을 새로 넣으면 지운다. */
+  reminder: ReminderState | null;
   /** 값이 오를 때마다 화면이 대조 결과로 스크롤한다. */
   reconcileScrollRequest: number;
   /** 잇기 고르기를 펼친 주인 없는 입금 id. 한 번에 한 행만 펼친다. */
@@ -147,6 +153,7 @@ const NO_RECONCILE = {
   reconciled: null,
   reconcileReported: false,
   suggestReported: false,
+  reminder: null,
   ...NO_PICKER,
 } satisfies Partial<LedgerState>;
 
@@ -373,10 +380,18 @@ export function shouldReadPaste(bank: BankState): boolean {
 
 type BankRead = { state: LedgerState; event: AnalyticsEvent | null };
 
-// 새 거래내역은 앞서 맞춰 본 결과와 손으로 이은 입금을 지운다. bank 는 처음 상태에 넣은 내용만 얹는다.
+// 새 거래내역은 앞서 맞춰 본 결과·손으로 이은 입금·안내 문구를 지운다. bank 는 처음 상태에 넣은 내용만 얹는다.
 // 파일과 붙여 넣기 가운데 마지막에 넣은 하나만 쓰므로 파일을 넣으면 붙여 넣기 칸이 비워진다.
 function withNewBank(state: LedgerState, bank: Partial<BankState>): LedgerState {
-  return { ...state, ...NO_PICKER, reconciled: null, links: {}, resetArmed: false, bank: { ...initialBankState, ...bank } };
+  return {
+    ...state,
+    ...NO_PICKER,
+    reconciled: null,
+    links: {},
+    resetArmed: false,
+    reminder: null,
+    bank: { ...initialBankState, ...bank },
+  };
 }
 
 function readTable(state: LedgerState, format: ReadBankFormat, table: BankTable, input: Partial<BankState>): BankRead {
@@ -436,11 +451,12 @@ export function canReconcile(bank: BankState): boolean {
 }
 
 /**
- * 대조 결과를 만든다. 같은 주문표에서 처음 대조할 때 reconcile_complete 를 만든다.
- * unpaid_bucket 은 안내 문구에 들어갈 사람(미입금과 덜 낸 금액 불일치) 수다.
+ * 대조 결과를 만든다. 같은 주문표에서 처음 대조할 때 reconcile_complete 를 만들고,
+ * 그 unpaid_bucket(안내 문구에 들어갈 미입금과 덜 낸 금액 불일치 사람 수)이 0 이 아니면 reminder_shown 도 만든다.
  * 제안 상자가 하나 이상 보이면 그 주문표에서 처음 한 번 name_suggest_shown 을 만든다.
+ * 안내 문구 칸은 없으면 footer 로 만들고 있으면 새 결과에 맞춘다.
  */
-export function runReconcile(state: LedgerState): { state: LedgerState; events: AnalyticsEvent[] } {
+export function runReconcile(state: LedgerState, footer: string): { state: LedgerState; events: AnalyticsEvent[] } {
   const { read, nameCol, amountCol, timeCol } = state.bank;
   if (state.sheet === null || read === null || nameCol === null || amountCol === null) return { state, events: [] };
   const deposits = toDeposits(read.table, nameCol, amountCol, timeCol);
@@ -449,7 +465,10 @@ export function runReconcile(state: LedgerState): { state: LedgerState; events: 
   const reportSuggest = suggested > 0 && !state.suggestReported;
   const events: AnalyticsEvent[] = [];
   if (!state.reconcileReported) {
-    events.push(reconcileCompleteEvent(read.format, result.unmatched.length, reminderTargets(result).length));
+    const targets = reminderTargets(result).length;
+    events.push(reconcileCompleteEvent(read.format, result.unmatched.length, targets));
+    const bucket = unpaidBucket(targets);
+    if (bucket !== '0') events.push({ name: 'reminder_shown', params: { unpaid_bucket: bucket } });
   }
   if (reportSuggest) events.push({ name: 'name_suggest_shown', params: { suggest_bucket: suggestBucket(suggested) } });
   return {
@@ -458,6 +477,7 @@ export function runReconcile(state: LedgerState): { state: LedgerState; events: 
       reconciled: { format: read.format, deposits },
       reconcileReported: true,
       suggestReported: state.suggestReported || reportSuggest,
+      reminder: state.reminder === null ? createReminder(result, footer) : syncReminder(state.reminder, result),
       reconcileScrollRequest: state.reconcileScrollRequest + 1,
     },
     events,
@@ -514,9 +534,16 @@ export function chooseLinkTarget(state: LedgerState, ordererName: string): Ledge
   return { ...state, pickerChoice: ordererName };
 }
 
+// 잇기·잇기 취소로 대조가 바뀌면 안내 문구 칸을 새 결과에 맞춘다.
+function withSyncedReminder(state: LedgerState): LedgerState {
+  const result = reconcileResultOf(state);
+  if (state.reminder === null || result === null) return state;
+  return { ...state, reminder: syncReminder(state.reminder, result) };
+}
+
 /** 입금을 주문자에게 잇고 고르기를 닫는다. 결과는 links 로 다시 판정하고 reconcile_complete 는 다시 만들지 않는다. */
 export function linkDeposit(state: LedgerState, depositId: string, ordererName: string): LedgerState {
-  return { ...state, ...NO_PICKER, links: { ...state.links, [depositId]: ordererName } };
+  return withSyncedReminder({ ...state, ...NO_PICKER, links: { ...state.links, [depositId]: ordererName } });
 }
 
 /** 「이 주문자에게 잇기」: 손으로 잇기와 같은 규칙으로 잇고 name_suggest_accept 를 만든다. */
@@ -531,5 +558,30 @@ export function acceptSuggestion(
 /** 「잇기 취소」: 그 입금들을 주인 없는 입금으로 되돌린다. */
 export function unlinkDeposits(state: LedgerState, depositIds: string[]): LedgerState {
   const links = Object.fromEntries(Object.entries(state.links).filter(([id]) => !depositIds.includes(id)));
-  return { ...state, links, resetArmed: false };
+  return withSyncedReminder({ ...state, links, resetArmed: false });
+}
+
+/** 안내 문구 묶음은 대조 결과에 남은 금액이 있는 주문자가 하나 이상일 때만 그린다. 그릴 때만 칸 상태를 돌려준다. */
+export function visibleReminder(state: LedgerState): ReminderState | null {
+  const result = reconcileResultOf(state);
+  if (result === null || reminderTargets(result).length === 0) return null;
+  return state.reminder;
+}
+
+/**
+ * 「안내 문구 복사하기」 결과를 칸에 남긴다. 성공했을 때만 reminder_copy 를 만든다.
+ * footer 는 복사한 글의 마지막 줄이 꼬리말 줄인지로 정하고 칸의 글은 담지 않는다.
+ */
+export function finishReminderCopy(
+  state: LedgerState,
+  ok: boolean,
+  copiedText: string,
+): { state: LedgerState; event: AnalyticsEvent | null } {
+  const result = reconcileResultOf(state);
+  if (state.reminder === null || result === null) return { state, event: null };
+  const next = { ...state, reminder: finishCopy(state.reminder, ok) };
+  const bucket = unpaidBucket(reminderTargets(result).length);
+  if (!ok || bucket === '0') return { state: next, event: null };
+  const footer = hasFooter(copiedText, state.reminder.footer) ? 'on' : 'off';
+  return { state: next, event: { name: 'reminder_copy', params: { footer, unpaid_bucket: bucket } } };
 }
