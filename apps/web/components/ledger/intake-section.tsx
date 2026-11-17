@@ -83,7 +83,7 @@ function LoadingBlock(props: { sourceName: string }): JSX.Element {
       <p className="text-sm text-muted-foreground">
         넣은 대화 <span className="font-semibold text-foreground">{props.sourceName}</span>
       </p>
-      <p role="status" data-ux-key={UX_KEYS.groupBuyOrderReconciler01LoadingStatus} className="font-semibold">
+      <p role="status" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LoadingStatus} className="font-semibold">
         대화를 읽는 중이에요
       </p>
       <div className="h-1 overflow-hidden rounded-full bg-muted">
@@ -140,7 +140,7 @@ export function IntakeSection(): JSX.Element {
             variant="outline"
             aria-describedby="chat-file-help"
             disabled={!hydrated}
-            data-ux-key={UX_KEYS.groupBuyOrderReconciler01ChatFile}
+            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ChatFile}
             className={cn(error?.kind === 'format' && 'border-2 border-status-unpaid')}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -162,7 +162,7 @@ export function IntakeSection(): JSX.Element {
         />
         <div id="chat-file-help">
           {error?.kind === 'format' ? (
-            <ErrorText alert ux={UX_KEYS.groupBuyOrderReconciler01FormatError}>
+            <ErrorText alert ux={UX_KEYS.groupBuyOrderReconcilerI201FormatError}>
               {FORMAT_ERROR}
             </ErrorText>
           ) : error?.kind === 'file_type' ? (
@@ -187,7 +187,7 @@ export function IntakeSection(): JSX.Element {
         <Label htmlFor="chat-paste">또는 대화 내용 붙여 넣기</Label>
         <Textarea
           id="chat-paste"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01ChatPaste}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ChatPaste}
           placeholder="내보낸 txt 내용을 그대로 붙여 넣기"
           value={state.chatPaste}
           onChange={(event) => {
@@ -201,7 +201,7 @@ export function IntakeSection(): JSX.Element {
         <Label htmlFor="product-table">상품표</Label>
         <Textarea
           id="product-table"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01ProductTable}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ProductTable}
           placeholder="사과 5kg 부사 32000"
           aria-invalid={error?.kind === 'product' || undefined}
           aria-describedby="product-table-help"
@@ -230,7 +230,7 @@ export function IntakeSection(): JSX.Element {
 
       <Button
         type="button"
-        data-ux-key={UX_KEYS.groupBuyOrderReconciler01ProcessButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ProcessButton}
         className="w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
         disabled={!canProcess(state) || state.processing}
         onClick={() => void startProcessing()}

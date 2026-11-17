@@ -29,11 +29,11 @@ export function OrderSection(props: { sheet: OrderSheet }): JSX.Element {
   return (
     <section
       aria-labelledby="order-title"
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01OrderSection}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201OrderSection}
       className="flex flex-col gap-4 rounded-xl border bg-card p-4"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="order-title" data-ux-key={UX_KEYS.groupBuyOrderReconciler01OrderTitle} className="text-lg font-bold">
+        <h2 id="order-title" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201OrderTitle} className="text-lg font-bold">
           사람별 주문표
         </h2>
         <p className="text-sm text-muted-foreground">주문자 {sheet.orderers.length}명</p>
@@ -97,7 +97,7 @@ export function OrderSection(props: { sheet: OrderSheet }): JSX.Element {
 
       <Button
         type="button"
-        data-ux-key={UX_KEYS.groupBuyOrderReconciler01DownloadButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201DownloadButton}
         className="w-full"
         onClick={() => download(sheet)}
       >

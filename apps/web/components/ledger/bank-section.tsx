@@ -102,8 +102,8 @@ function ReadTable(props: { bank: BankState }): JSX.Element | null {
         <ColumnSelect
           id="name-column"
           label="입금자명 열"
-          groupKey={UX_KEYS.groupBuyOrderReconciler01NameColumn}
-          labelKey={UX_KEYS.groupBuyOrderReconciler01NameColumnLabel}
+          groupKey={UX_KEYS.groupBuyOrderReconcilerI201NameColumn}
+          labelKey={UX_KEYS.groupBuyOrderReconcilerI201NameColumnLabel}
           value={bank.nameCol}
           columns={columns}
           onChange={(index) => chooseColumn('nameCol', index)}
@@ -111,8 +111,8 @@ function ReadTable(props: { bank: BankState }): JSX.Element | null {
         <ColumnSelect
           id="amount-column"
           label="입금액 열"
-          groupKey={UX_KEYS.groupBuyOrderReconciler01AmountColumn}
-          labelKey={UX_KEYS.groupBuyOrderReconciler01AmountColumnLabel}
+          groupKey={UX_KEYS.groupBuyOrderReconcilerI201AmountColumn}
+          labelKey={UX_KEYS.groupBuyOrderReconcilerI201AmountColumnLabel}
           value={bank.amountCol}
           columns={columns}
           onChange={(index) => chooseColumn('amountCol', index)}
@@ -120,7 +120,7 @@ function ReadTable(props: { bank: BankState }): JSX.Element | null {
       </div>
       <Button
         type="button"
-        data-ux-key={UX_KEYS.groupBuyOrderReconciler01ReconcileButton}
+        data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReconcileButton}
         className="w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
         disabled={!canReconcile(bank)}
         onClick={startReconcile}
@@ -139,11 +139,11 @@ export function BankSection(): JSX.Element {
   return (
     <section
       aria-labelledby="bank-title"
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01BankSection}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankSection}
       className="flex flex-col gap-4 rounded-xl border bg-card p-4"
     >
       <div className="flex flex-col gap-1">
-        <h2 id="bank-title" data-ux-key={UX_KEYS.groupBuyOrderReconciler01BankTitle} className="text-lg font-bold">
+        <h2 id="bank-title" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankTitle} className="text-lg font-bold">
           입금 대조
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -155,7 +155,7 @@ export function BankSection(): JSX.Element {
         <Button
           type="button"
           variant="outline"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01BankFile}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankFile}
           onClick={() => fileInputRef.current?.click()}
         >
           <FileText aria-hidden />
@@ -179,7 +179,7 @@ export function BankSection(): JSX.Element {
         <Label htmlFor="bank-paste">또는 거래내역 붙여 넣기</Label>
         <Textarea
           id="bank-paste"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01BankPaste}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201BankPaste}
           placeholder="거래일시, 보낸분, 입금액이 든 표를 그대로 붙여 넣기"
           aria-invalid={bank.error || undefined}
           aria-describedby="bank-help"

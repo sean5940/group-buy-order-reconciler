@@ -21,13 +21,13 @@ export function NeedsCheckSection(props: { items: NeedsCheckItem[] }): JSX.Eleme
   return (
     <section
       aria-labelledby="needs-check-title"
-      data-ux-key={UX_KEYS.groupBuyOrderReconciler01NeedsCheckSection}
+      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201NeedsCheckSection}
       className="flex flex-col gap-3 rounded-xl border bg-card p-4"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id="needs-check-title"
-          data-ux-key={UX_KEYS.groupBuyOrderReconciler01NeedsCheckTitle}
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201NeedsCheckTitle}
           className="text-lg font-bold"
         >
           확인 필요
