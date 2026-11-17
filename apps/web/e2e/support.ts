@@ -211,6 +211,129 @@ export function inOrder(parts: readonly string[]): RegExp {
   return new RegExp(parts.map(escapeRegExp).join('[\\s\\S]*?'));
 }
 
+export const SITE_ORIGIN = 'http://127.0.0.1:4173';
+
+// 클립보드를 읽고 쓰는 시험을 위해 사이트 출처에 권한을 준다.
+export async function grantClipboard(context: BrowserContext): Promise<void> {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE_ORIGIN });
+}
+
+// 0 번째는 열려 있는 첫 페이지를 쓰고, 그 뒤는 같은 컨텍스트에서 새 페이지를 열어 처음 화면으로 간다.
+export async function pageFor(context: BrowserContext, first: Page, index: number): Promise<Page> {
+  if (index === 0) return first;
+  const next = await context.newPage();
+  await next.goto('/');
+  return next;
+}
+
+// Key 요소 안에 그 역할의 요소가 있으면 안쪽을, 없으면 Key 요소 자체를 돌려준다.
+// 라디오·체크 칸·선택 목록에 Key 가 입력 요소에 달리든 감싸는 요소에 달리든 같은 방식으로 다루려는 것이다.
+export async function controlOf(
+  page: Page,
+  key: UxKey,
+  role: 'radio' | 'checkbox' | 'combobox' | 'button',
+): Promise<Locator> {
+  const holder = ux(page, key);
+  const inner = holder.getByRole(role);
+  return (await inner.count()) > 0 ? inner.first() : holder;
+}
+
+export async function chooseSource(page: Page, source: 'chat' | 'form'): Promise<void> {
+  const control = await controlOf(page, source === 'chat' ? K.sourceChat : K.sourceForm, 'radio');
+  await control.check();
+}
+
+export async function fillProducts(page: Page, name = 'products.txt'): Promise<void> {
+  await ux(page, K.productTable).fill(fixtureText(name));
+}
+
+// 「<형식 이름> 대화, 메시지 12개」 로 시작하는 요약. 「모바일 txt」 가 「영어 모바일 txt」 요약에 걸리지 않게 앞 글자를 본다.
+export function formatSummary(page: Page, format: string): Locator {
+  return page.getByText(new RegExp(`(?<!영어 )${escapeRegExp(format)} 대화, 메시지 12개`)).first();
+}
+
+// scope 안에서 include 글을 모두 품고 exclude 글은 하나도 품지 않은 가장 바깥 요소 하나.
+export function itemWith(scope: Locator, include: readonly string[], exclude: readonly string[] = []): Locator {
+  let item = scope.locator('*');
+  for (const text of include) item = item.filter({ hasText: text });
+  for (const text of exclude) item = item.filter({ hasNotText: text });
+  return item.first();
+}
+
+// 선택 목록이 지금 보여 주는 글. 네이티브 select 면 선택된 option 글, 아니면 combobox 글이다.
+export async function selectedOption(group: Locator): Promise<string> {
+  const isSelect = await group.evaluate((el) => el.tagName === 'SELECT');
+  const native = isSelect ? group : group.locator('select').first();
+  if (isSelect || (await native.count()) > 0) {
+    return native.evaluate((el) => (el as HTMLSelectElement).selectedOptions[0]?.textContent?.trim() ?? '');
+  }
+  return ((await group.getByRole('combobox').first().textContent()) ?? '').trim();
+}
+
+// 「거래내역 N건을 읽었어요」 의 N. 글이 아직 없으면 null.
+export async function bankReadCount(section: Locator): Promise<number | null> {
+  const match = /거래내역 (\d+)건을 읽었어요/.exec((await section.textContent()) ?? '');
+  return match ? Number(match[1]) : null;
+}
+
+export async function chooseBankColumns(page: Page): Promise<void> {
+  await chooseColumn(page, ux(page, K.nameColumn), '보낸분');
+  await chooseColumn(page, ux(page, K.amountColumn), '입금액');
+}
+
+export async function bodyText(page: Page): Promise<string> {
+  return page.evaluate(() => document.body.innerText);
+}
+
+export function presentTerms(text: string, terms: readonly string[]): string[] {
+  return terms.filter((term) => text.includes(term));
+}
+
+// E2 「화면 어디에도 없어야 하는 값」: 폼 응답에서 고르지 않은 열의 값.
+export const FORM_FORBIDDEN = [
+  '010-1234-5678',
+  '010-2222-3333',
+  '010-3333-4444',
+  '010-5555-6666',
+  '010-7777-8888',
+  '망원로',
+  '호수로',
+  '센텀로',
+  '동성로',
+  '용봉로',
+  '오후 9:00:00',
+] as const;
+
+// 주인 없는 입금 행 하나. 그 입금자명이 들었고 다른 입금자명은 없으면서 「주문자에게 잇기」 버튼을 품은 가장 바깥 요소다.
+// 제안 상자가 행 안에 있든 행을 감싼 요소 안에 있든 함께 잡히게 가장 바깥 요소를 고른다.
+export function unmatchedRow(page: Page, depositor: string, others: readonly string[]): Locator {
+  let row = ux(page, K.unmatchedGroup).locator('*').filter({ hasText: depositor });
+  for (const other of others) row = row.filter({ hasNotText: other });
+  return row.filter({ has: ux(page, K.linkButton) }).first();
+}
+
+export async function readClipboard(page: Page): Promise<string> {
+  return page.evaluate(() => navigator.clipboard.readText());
+}
+
+// E5 안내 문구 칸의 처음 글. 꼬리말이 꺼지면 앞 여섯 줄이다.
+export function reminderLines(origin: string, footer: boolean): string {
+  const lines = [
+    '공구 입금 안내드려요.',
+    '아래 분들은 아직 입금이 확인되지 않았어요.',
+    '김민지 님 111,000원',
+    '최유나 님 30,000원',
+    '박서준 님 22,000원',
+    '입금하신 분은 말씀해 주세요.',
+  ];
+  if (footer) lines.push(`공구장부로 정리했어요 ${origin}/?utm_source=reminder_footer`);
+  return lines.join('\n');
+}
+
+export async function pageOrigin(page: Page): Promise<string> {
+  return page.evaluate(() => location.origin);
+}
+
 // analytics-spec 7절 이벤트 열일곱 개의 허용 매개변수. 이벤트 이름 → 매개변수 이름 → 허용 값.
 // 값이 없는 이벤트는 빈 객체다. 단언은 쓰는 쪽 시험 몸에서 한다.
 export const EVENT_PARAMS: Record<string, Record<string, readonly string[]>> = {
