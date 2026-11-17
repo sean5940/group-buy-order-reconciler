@@ -1,0 +1,209 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { parseKakaoChat, type ParsedChat } from '@/lib/chat/parse-kakao';
+import { parseProductTable, type ProductRow } from '@/lib/products/parse-product-table';
+
+import { buildOrderSheet } from './build-order-sheet';
+
+function fixture(name: string): string {
+  return readFileSync(new URL(`../../test/fixtures/${name}`, import.meta.url), 'utf8');
+}
+
+const PRODUCTS: ProductRow[] = [
+  { name: '사과 5kg', option: '부사', unitPrice: 32000 },
+  { name: '사과 5kg', option: '홍로', unitPrice: 30000 },
+  { name: '감귤 3kg', option: '', unitPrice: 15000 },
+  { name: '한라봉', option: '2kg', unitPrice: 25000 },
+];
+
+// [보낸 사람, 본문] 쌍으로 대화를 만든다. 시각은 메시지마다 1분씩 늦춘다.
+function chatOf(...messages: Array<[string, string]>): ParsedChat {
+  return {
+    format: 'mobile_txt',
+    messages: messages.map(([sender, text], index) => ({
+      sender,
+      sentAt: `2026-11-14T21:${String(index).padStart(2, '0')}`,
+      text,
+      line: index + 1,
+    })),
+  };
+}
+
+function sampleSheet(chatFile: string) {
+  const products = parseProductTable(fixture('products.txt'));
+  if (!products.ok) throw new Error('표본 상품표를 읽지 못했다');
+  return buildOrderSheet(parseKakaoChat(fixture(chatFile)), products.products);
+}
+
+const SAMPLE_ORDERERS = [
+  {
+    name: '김민지',
+    lines: [
+      { product: '사과 5kg', option: '부사', quantity: 3, amount: 96000 },
+      { product: '감귤 3kg', option: '', quantity: 1, amount: 15000 },
+    ],
+    total: 111000,
+  },
+  {
+    name: '박서준',
+    lines: [
+      { product: '사과 5kg', option: '홍로', quantity: 1, amount: 30000 },
+      { product: '사과 5kg', option: '부사', quantity: 1, amount: 32000 },
+    ],
+    total: 62000,
+  },
+  {
+    name: '이하늘',
+    lines: [
+      { product: '한라봉', option: '2kg', quantity: 3, amount: 75000 },
+      { product: '감귤 3kg', option: '', quantity: 2, amount: 30000 },
+    ],
+    total: 105000,
+  },
+  {
+    name: '최유나',
+    lines: [{ product: '감귤 3kg', option: '', quantity: 2, amount: 30000 }],
+    total: 30000,
+  },
+];
+
+describe('buildOrderSheet 표본', () => {
+  it('표본 대화로 주문자 4명·품목 7행·합계 308000원이 나오고 iOS 대화도 같다', () => {
+    const android = sampleSheet('chat-android.txt');
+    expect(android.orderers).toEqual(SAMPLE_ORDERERS);
+    expect(android.grandTotal).toBe(308000);
+    expect(sampleSheet('chat-ios.txt')).toEqual(android);
+  });
+
+  it('옵션별 발주 수량이 네 줄이다', () => {
+    expect(sampleSheet('chat-android.txt').optionTotals).toHaveLength(4);
+    expect(sampleSheet('chat-android.txt').optionTotals).toEqual(
+      expect.arrayContaining([
+        { product: '사과 5kg', option: '부사', quantity: 4 },
+        { product: '사과 5kg', option: '홍로', quantity: 1 },
+        { product: '감귤 3kg', option: '', quantity: 5 },
+        { product: '한라봉', option: '2kg', quantity: 3 },
+      ]),
+    );
+  });
+
+  it('확인 필요 세 건이 사유와 함께 메시지 순서로 나온다', () => {
+    expect(sampleSheet('chat-android.txt').needsCheck).toEqual([
+      { sender: '최유나', sentAt: '2026-11-14T21:20', text: '배 7.5kg 1개요', reason: 'unknown_product' },
+      { sender: '정도윤', sentAt: '2026-11-14T21:22', text: '한라봉 주세요', reason: 'no_quantity' },
+      { sender: '박서준', sentAt: '2026-11-14T21:25', text: '홍로 취소해 주세요', reason: 'change_or_cancel' },
+    ]);
+  });
+
+  it('읽은 메시지 12개·상품 4종·확정 주문 메시지 7개를 센다', () => {
+    const sheet = sampleSheet('chat-android.txt');
+    expect(sheet.messageCount).toBe(12);
+    expect(sheet.productCount).toBe(4);
+    expect(sheet.confirmedMessageCount).toBe(7);
+  });
+});
+
+describe('buildOrderSheet 주문 합치기', () => {
+  it('주문자와 품목 순서는 처음 주문한 순서다', () => {
+    const sheet = buildOrderSheet(
+      chatOf(['나', '사과 5kg 부사 1개'], ['가', '감귤 3kg 1개'], ['나', '감귤 3kg 1개'], ['가', '사과 5kg 부사 1개']),
+      PRODUCTS,
+    );
+    expect(sheet.orderers.map((o) => [o.name, o.lines.map((l) => l.product)])).toEqual([
+      ['나', ['사과 5kg', '감귤 3kg']],
+      ['가', ['감귤 3kg', '사과 5kg']],
+    ]);
+  });
+
+  it('같은 사람의 같은 상품·옵션은 한 행으로 합쳐 수량과 금액을 더한다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '감귤 3kg 1개'], ['가', '감귤 3kg 2개']), PRODUCTS);
+    expect(sheet.orderers).toEqual([
+      { name: '가', lines: [{ product: '감귤 3kg', option: '', quantity: 3, amount: 45000 }], total: 45000 },
+    ]);
+    expect(sheet.optionTotals).toEqual([{ product: '감귤 3kg', option: '', quantity: 3 }]);
+  });
+});
+
+describe('buildOrderSheet 조각 판정', () => {
+  it('변경·취소 낱말 여섯 가지는 주문 행을 더하지도 빼지도 않고 확인 필요가 된다', () => {
+    for (const word of ['취소', '빼주세요', '빼 주세요', '변경', '바꿔', '수정']) {
+      const sheet = buildOrderSheet(chatOf(['가', '감귤 3kg 2개'], ['가', `감귤 3kg 1개 ${word}`]), PRODUCTS);
+      expect(sheet.orderers[0].lines).toEqual([{ product: '감귤 3kg', option: '', quantity: 2, amount: 30000 }]);
+      expect(sheet.needsCheck.map((item) => item.reason)).toEqual(['change_or_cancel']);
+    }
+  });
+
+  it('상품명이 없어도 옵션이 표 전체에서 하나뿐이면 그 상품으로 주문한다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '홍로 1박스 부탁드려요']), PRODUCTS);
+    expect(sheet.orderers[0].lines).toEqual([{ product: '사과 5kg', option: '홍로', quantity: 1, amount: 30000 }]);
+  });
+
+  it('옵션이 빈 행은 옵션만으로 상품 찾기에 쓰지 않아 수량과 단위만 있는 조각이 상품표에 없는 상품이 된다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '배 1개']), PRODUCTS);
+    expect(sheet.orderers).toEqual([]);
+    expect(sheet.needsCheck.map((item) => item.reason)).toEqual(['unknown_product']);
+  });
+
+  it('같은 상품명이 여럿이면 조각에 든 옵션으로 행을 고른다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '사과 5kg 홍로 2개']), PRODUCTS);
+    expect(sheet.orderers[0].lines).toEqual([{ product: '사과 5kg', option: '홍로', quantity: 2, amount: 60000 }]);
+  });
+
+  it('같은 상품명이 여럿인데 옵션을 못 고르면 상품표에 없는 상품으로 확인 필요가 된다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '사과 5kg 2개']), PRODUCTS);
+    expect(sheet.orderers).toEqual([]);
+    expect(sheet.needsCheck.map((item) => item.reason)).toEqual(['unknown_product']);
+  });
+
+  it('수량은 맞춘 상품명·옵션 글자를 지운 나머지의 첫 숫자다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '한라봉 2kg 3개'], ['나', '사과 5kg 부사 2개요']), PRODUCTS);
+    expect(sheet.orderers.map((o) => o.lines[0].quantity)).toEqual([3, 2]);
+  });
+
+  it('숫자가 없으면 한글 수 한·하나·두·둘·세·셋·네·넷·다섯을 수량으로 읽는다', () => {
+    const words: Array<[string, number]> = [
+      ['한 개', 1],
+      ['하나', 1],
+      ['두 개', 2],
+      ['둘', 2],
+      ['세 박스', 3],
+      ['셋', 3],
+      ['네 봉', 4],
+      ['넷', 4],
+      ['다섯', 5],
+    ];
+    const sheet = buildOrderSheet(chatOf(...words.map(([word]): [string, string] => ['가', `감귤 3kg ${word}`])), PRODUCTS);
+    expect(sheet.orderers[0].lines[0].quantity).toBe(words.reduce((sum, [, quantity]) => sum + quantity, 0));
+    expect(sheet.needsCheck).toEqual([]);
+  });
+
+  it('상품도 수량 단위도 없는 조각은 주문표에도 확인 필요에도 올리지 않는다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '오늘 공구 주문 받아요'], ['나', '감사합니다~ 입금했어요']), PRODUCTS);
+    expect(sheet.orderers).toEqual([]);
+    expect(sheet.needsCheck).toEqual([]);
+    expect(sheet.confirmedMessageCount).toBe(0);
+  });
+
+  it('쉼표·슬래시·줄바꿈으로 나눈 조각마다 따로 주문 행이 된다', () => {
+    const sheet = buildOrderSheet(
+      chatOf(['가', '사과 5kg 부사 1개, 감귤 3kg 2개/한라봉 3개\n홍로 1개']),
+      PRODUCTS,
+    );
+    expect(sheet.orderers[0].lines.map((l) => [l.product, l.option, l.quantity])).toEqual([
+      ['사과 5kg', '부사', 1],
+      ['감귤 3kg', '', 2],
+      ['한라봉', '2kg', 3],
+      ['사과 5kg', '홍로', 1],
+    ]);
+  });
+
+  it('한 메시지에 주문 조각과 확인 필요 조각이 함께 있으면 주문 행을 더하고 확인 필요에도 원문 전체를 올린다', () => {
+    const sheet = buildOrderSheet(chatOf(['가', '감귤 3kg 1개, 배 1개']), PRODUCTS);
+    expect(sheet.orderers[0].lines).toEqual([{ product: '감귤 3kg', option: '', quantity: 1, amount: 15000 }]);
+    expect(sheet.needsCheck).toEqual([
+      { sender: '가', sentAt: '2026-11-14T21:00', text: '감귤 3kg 1개, 배 1개', reason: 'unknown_product' },
+    ]);
+    expect(sheet.confirmedMessageCount).toBe(1);
+  });
+});
