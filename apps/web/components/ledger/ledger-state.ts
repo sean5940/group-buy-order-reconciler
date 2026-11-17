@@ -31,6 +31,10 @@ export interface LedgerState {
   /** 처리한 대화의 이름(파일 이름 또는 붙여 넣은 대화) */
   sourceName: string;
   stage: 'intake' | 'result';
+  /** 손으로 이은 입금. 키는 입금 id, 값은 주문자 이름이다. */
+  links: Readonly<Record<string, string>>;
+  /** 「파일 다시 넣기」 확인 문구를 보이는 중이다. */
+  resetArmed: boolean;
 }
 
 export const initialLedgerState: LedgerState = {
@@ -44,6 +48,8 @@ export const initialLedgerState: LedgerState = {
   sheet: null,
   sourceName: '',
   stage: 'intake',
+  links: {},
+  resetArmed: false,
 };
 
 /** 대화(파일이나 붙여 넣기)와 상품표가 모두 있어야 「주문표 만들기」 가 눌린다. */
@@ -114,4 +120,29 @@ export function summaryOf(state: LedgerState): { source: string; detail: string 
 
 export function loadingVisible(elapsedMs: number, finished: boolean): boolean {
   return !finished && elapsedMs >= LOADING_DELAY_MS;
+}
+
+export function linkedCount(state: LedgerState): number {
+  return Object.keys(state.links).length;
+}
+
+// 손으로 이은 입금이 있으면 첫 누름은 확인 문구만 켠다. 지울 것이 없거나 이미 확인 중이면 true 다.
+function confirmed(state: LedgerState): boolean {
+  return linkedCount(state) === 0 || state.resetArmed;
+}
+
+/** 「파일 다시 넣기」: ① 단계로 돌아가고 넣은 내용은 칸에 남긴다. 주문표·대조 결과는 지운다. */
+export function pressReset(state: LedgerState): LedgerState {
+  if (!confirmed(state)) return { ...state, resetArmed: true };
+  return { ...state, stage: 'intake', sheet: null, error: null, links: {}, resetArmed: false };
+}
+
+/** 워드마크: 「파일 다시 넣기」 와 같은 확인을 거친 뒤 넣은 내용까지 모두 비운다. */
+export function pressWordmark(state: LedgerState): LedgerState {
+  return confirmed(state) ? initialLedgerState : { ...state, resetArmed: true };
+}
+
+/** 주문표가 메모리에 있을 때만 탭을 닫거나 새로고침할 때 브라우저 떠나기 확인을 띄운다. */
+export function shouldConfirmLeave(state: LedgerState): boolean {
+  return state.sheet !== null;
 }

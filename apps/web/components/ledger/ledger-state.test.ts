@@ -8,7 +8,10 @@ import {
   loadingVisible,
   pasteChat,
   pickChatFile,
+  pressReset,
+  pressWordmark,
   processChat,
+  shouldConfirmLeave,
   summaryOf,
   type ChatFile,
   type LedgerState,
@@ -82,5 +85,40 @@ describe('① 단계 처리', () => {
     expect(loadingVisible(299, false)).toBe(false);
     expect(loadingVisible(300, false)).toBe(true);
     expect(loadingVisible(5000, true)).toBe(false);
+  });
+});
+
+// 표본 대화를 붙여 넣고 처리해 결과 단계에 있는 화면.
+function resultState(): LedgerState {
+  const filled = { ...pasteChat(initialLedgerState, ANDROID_CHAT), productText: PRODUCTS };
+  return applyOutcome(filled, processChat(ANDROID_CHAT, PRODUCTS), '붙여 넣은 대화');
+}
+
+describe('다시 넣기와 떠나기 확인', () => {
+  it('이은 입금이 없으면 파일 다시 넣기 한 번에 ① 단계로 돌아가고 넣은 내용은 칸에 남는다', () => {
+    const next = pressReset(resultState());
+    expect(next.stage).toBe('intake');
+    expect(next.sheet).toBeNull();
+    expect(next.chatPaste).toBe(ANDROID_CHAT);
+    expect(next.productText).toBe(PRODUCTS);
+  });
+
+  it('손으로 이은 입금이 있으면 첫 누름은 확인 문구만 켜고 둘째 누름에 ① 단계로 돌아간다', () => {
+    const linked = { ...resultState(), links: { d5: '최유나' } };
+    const first = pressReset(linked);
+    expect(first.stage).toBe('result');
+    expect(first.resetArmed).toBe(true);
+    const second = pressReset(first);
+    expect(second.stage).toBe('intake');
+    expect(second.links).toEqual({});
+  });
+
+  it('워드마크를 누르면 넣은 내용과 결과가 모두 비워진다', () => {
+    expect(pressWordmark(resultState())).toEqual(initialLedgerState);
+  });
+
+  it('주문표가 있을 때만 떠나기 확인을 건다', () => {
+    expect(shouldConfirmLeave(resultState())).toBe(true);
+    expect(shouldConfirmLeave(pressReset(resultState()))).toBe(false);
   });
 });
