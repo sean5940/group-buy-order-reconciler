@@ -33,12 +33,3 @@ export function prefetchSheetModules(): void {
 }
 
 export const XLSX_BUSY_DELAY_MS = 300;
-
-/** 유휴 시간에 읽기 청크를 미리 받는다. 실패해도 조용히 넘어가고 읽을 때 다시 시도한다. prefetchSheetModules 가 채워지면 TASK-2 가 지운다. */
-export function prefetchWorkbookReader(): void {
-  const start = () => {
-    loadWorkbookReader().catch(() => {});
-  };
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(start);
-  else setTimeout(start, 1000);
-}
