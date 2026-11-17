@@ -7,7 +7,7 @@ import { Check, TriangleExclamationPoint, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { track, type PricingTrigger } from '@/lib/analytics/events';
+import { pricingTrigger, track, type PricingTrigger } from '@/lib/analytics/events';
 import { submitPreregistration } from '@/lib/preregister/submit';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -30,7 +30,7 @@ function useHydrated(): boolean {
 }
 
 // ADR-0002 6절 시그니처. UX-02 알림 받기 묶음: 기본·등록하는 중·형식 오류(수신처 실패 포함)·연결 없음·완료.
-// entry 는 가격 안내에 들어온 길이다. 30명 한도 진입일 때 보낼 이벤트는 뒤 구현 task 가 붙인다.
+// entry 는 가격 안내에 들어온 길이다. 넘기지 않으면 주소의 쿼리에서 읽는다.
 export function PreregisterForm(props: { submit?: typeof submitPreregistration; entry?: PricingTrigger }): JSX.Element {
   const submit = props.submit ?? submitPreregistration;
   // 하이드레이션 전에 누르면 브라우저 기본 제출로 페이지를 다시 연다. 그동안 버튼을 막아 둔다.
@@ -57,6 +57,9 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
       setDoneEmail(value);
       // 이메일은 매개변수에 넣지 않는다(UX-02 done).
       track({ name: 'preregister_submit', params: {} });
+      if ((props.entry ?? pricingTrigger(window.location.search)) === 'limit_30') {
+        track({ name: 'limit_preregister_submit', params: {} });
+      }
     } else if (next === 'invalid') {
       inputRef.current?.focus();
     }
