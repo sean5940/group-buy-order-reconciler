@@ -80,7 +80,13 @@ export interface LedgerState {
   reconcileReported: boolean;
   /** 값이 오를 때마다 화면이 대조 결과로 스크롤한다. */
   reconcileScrollRequest: number;
+  /** 잇기 고르기를 펼친 주인 없는 입금 id. 한 번에 한 행만 펼친다. */
+  pickerFor: string | null;
+  /** 고르기에서 고른 주문자 이름 */
+  pickerChoice: string | null;
 }
+
+const NO_PICKER = { pickerFor: null, pickerChoice: null } satisfies Partial<LedgerState>;
 
 // 주문표를 새로 만들거나 ① 단계로 돌아가면 거래내역·대조 결과·보고 기록을 지운다.
 const NO_RECONCILE = {
@@ -89,6 +95,7 @@ const NO_RECONCILE = {
   bank: initialBankState,
   reconciled: null,
   reconcileReported: false,
+  ...NO_PICKER,
 } satisfies Partial<LedgerState>;
 
 export const initialLedgerState: LedgerState = {
@@ -227,7 +234,7 @@ export function readBank(
     pasteText: kind === 'pasted_table' ? state.bank.pasteText : '',
     lastReadPaste: kind === 'pasted_table' ? text : null,
   };
-  const base = { ...state, reconciled: null, links: {}, resetArmed: false };
+  const base = { ...state, ...NO_PICKER, reconciled: null, links: {}, resetArmed: false };
   if (!parsed.ok) {
     return { state: { ...base, bank: { ...bank, error: true } }, event: bankParseFailedEvent(kind) };
   }
@@ -284,4 +291,41 @@ export function resultGroups(result: ReconcileResult): ResultGroup[] {
     })),
   ];
   return groups.filter((group) => (group.status === 'unmatched' ? group.deposits : group.orderers).length > 0);
+}
+
+export interface LinkCandidate {
+  name: string;
+  status: 'unpaid' | 'mismatch';
+  /** 미입금은 주문 합계, 금액 불일치는 주문 합계와 입금 합계의 차액(절댓값) */
+  amount: number;
+}
+
+/** 손으로 이을 후보는 미입금과 금액 불일치 주문자뿐이다(UXDR-0001). */
+export function linkCandidates(result: ReconcileResult): LinkCandidate[] {
+  return result.orderers.flatMap((orderer) => {
+    if (orderer.status === 'paid') return [];
+    const amount =
+      orderer.status === 'unpaid' ? orderer.orderTotal : Math.abs(orderer.orderTotal - orderer.paidTotal);
+    return [{ name: orderer.name, status: orderer.status, amount }];
+  });
+}
+
+/** 「주문자에게 잇기」: 누른 행의 고르기만 펼치고 다른 행의 고르기는 닫는다. 같은 행을 다시 누르면 닫는다. */
+export function togglePicker(state: LedgerState, depositId: string): LedgerState {
+  return { ...state, pickerFor: state.pickerFor === depositId ? null : depositId, pickerChoice: null };
+}
+
+export function chooseLinkTarget(state: LedgerState, ordererName: string): LedgerState {
+  return { ...state, pickerChoice: ordererName };
+}
+
+/** 입금을 주문자에게 잇고 고르기를 닫는다. 결과는 links 로 다시 판정하고 reconcile_complete 는 다시 만들지 않는다. */
+export function linkDeposit(state: LedgerState, depositId: string, ordererName: string): LedgerState {
+  return { ...state, ...NO_PICKER, links: { ...state.links, [depositId]: ordererName } };
+}
+
+/** 「잇기 취소」: 그 입금들을 주인 없는 입금으로 되돌린다. */
+export function unlinkDeposits(state: LedgerState, depositIds: string[]): LedgerState {
+  const links = Object.fromEntries(Object.entries(state.links).filter(([id]) => !depositIds.includes(id)));
+  return { ...state, links, resetArmed: false };
 }

@@ -7,6 +7,8 @@ import {
   canReconcile,
   initialBankState,
   initialLedgerState,
+  linkCandidates,
+  linkDeposit,
   loadingVisible,
   pasteBank,
   pasteChat,
@@ -21,6 +23,8 @@ import {
   shouldConfirmLeave,
   shouldReadPaste,
   summaryOf,
+  togglePicker,
+  unlinkDeposits,
   type ChatFile,
   type LedgerState,
 } from './ledger-state';
@@ -192,5 +196,49 @@ describe('거래내역 넣기와 대조', () => {
     expect(statuses(reconciledState())).toEqual(['unmatched', 'mismatch', 'unpaid', 'paid']);
     // 최유나엄마(d5) 입금을 최유나에게 이으면 미입금이 0건이 된다.
     expect(statuses({ ...reconciledState(), links: { d5: '최유나' } })).toEqual(['unmatched', 'mismatch', 'paid']);
+  });
+});
+
+// 표본 거래내역의 d5 는 최유나엄마 30,000원, d6 은 정도윤 25,000원이다.
+describe('손으로 잇기', () => {
+  it('정도윤 입금을 최유나에게 이으면 그 입금은 주인 없는 입금에서 빠지고 최유나만 금액 불일치로 바뀐다', () => {
+    const before = reconcileResultOf(reconciledState());
+    const after = reconcileResultOf(linkDeposit(reconciledState(), 'd6', '최유나'));
+    expect(after?.unmatched.map((deposit) => deposit.id)).toEqual(['d5']);
+    const statusOf = (name: string) => after?.orderers.find((orderer) => orderer.name === name);
+    expect(statusOf('최유나')).toMatchObject({ status: 'mismatch', paidTotal: 25000, manualDepositIds: ['d6'] });
+    const others = (result: typeof after) => result?.orderers.filter((orderer) => orderer.name !== '최유나');
+    expect(others(after)).toEqual(others(before));
+  });
+
+  it('잇기 취소를 누르면 그 입금이 주인 없는 입금으로 돌아온다', () => {
+    const undone = unlinkDeposits(linkDeposit(reconciledState(), 'd5', '최유나'), ['d5']);
+    expect(reconcileResultOf(undone)?.unmatched.map((deposit) => deposit.id)).toEqual(['d5', 'd6']);
+  });
+
+  it('잇기 후보는 미입금과 금액 불일치 주문자뿐이다', () => {
+    const result = reconcileResultOf(reconciledState());
+    expect(result && linkCandidates(result).map((candidate) => candidate.name)).toEqual(['박서준', '최유나']);
+  });
+
+  it('후보 금액은 미입금이면 주문 합계, 금액 불일치면 차액이다', () => {
+    const result = reconcileResultOf(reconciledState());
+    expect(result && linkCandidates(result)).toEqual([
+      { name: '박서준', status: 'mismatch', amount: 22000 },
+      { name: '최유나', status: 'unpaid', amount: 30000 },
+    ]);
+  });
+
+  it('다른 행의 잇기를 누르면 앞서 펼친 고르기는 닫히고 같은 행을 다시 누르면 닫힌다', () => {
+    const first = togglePicker(reconciledState(), 'd5');
+    const second = togglePicker(first, 'd6');
+    expect(second.pickerFor).toBe('d6');
+    expect(togglePicker(second, 'd6').pickerFor).toBeNull();
+  });
+
+  it('잇거나 취소한 뒤 입금 맞춰 보기를 다시 눌러도 reconcile_complete 를 다시 만들지 않는다', () => {
+    const linked = linkDeposit(reconciledState(), 'd5', '최유나');
+    expect(runReconcile(linked).event).toBeNull();
+    expect(runReconcile(unlinkDeposits(linked, ['d5'])).event).toBeNull();
   });
 });

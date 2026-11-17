@@ -1,16 +1,26 @@
 'use client';
 
-import { useEffect, useRef, type JSX } from 'react';
-import { Circle, CircleCheck, CircleQuestionMark, EqualNot, type LucideIcon } from 'lucide-react';
+import { Fragment, useEffect, useRef, type JSX } from 'react';
+import { Circle, CircleCheck, CircleQuestionMark, EqualNot, Link2, type LucideIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { Deposit } from '@/lib/bank/parse-bank';
 import type { OrdererResult } from '@/lib/reconcile/reconcile';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 import { formatDepositTime, formatDiff, formatWon } from './format';
-import { reconcileResultOf, resultGroups, type ResultGroup } from './ledger-state';
-import { useLedgerState } from './ledger-store';
+import {
+  linkCandidates,
+  reconcileResultOf,
+  resultGroups,
+  togglePicker,
+  unlinkDeposits,
+  type LinkCandidate,
+  type ResultGroup,
+} from './ledger-state';
+import { updateLedgerState, useLedgerState } from './ledger-store';
+import { LinkPicker } from './link-picker';
 
 interface GroupMeta {
   label: string;
@@ -55,8 +65,9 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
 // 가격 안내에 다녀와 화면이 다시 붙어도 이미 처리한 스크롤 요청은 되풀이하지 않는다.
 let handledScrollRequest = 0;
 
-function DepositRow(props: { deposit: Deposit }): JSX.Element {
-  const { deposit } = props;
+// 주인 없는 입금 한 행. 고르기는 이 행 안이 아니라 바로 아래 형제 항목으로 펼친다.
+function DepositRow(props: { deposit: Deposit; open: boolean }): JSX.Element {
+  const { deposit, open } = props;
   const time = formatDepositTime(deposit.at);
   return (
     <li className="flex flex-col gap-1 py-3">
@@ -64,8 +75,41 @@ function DepositRow(props: { deposit: Deposit }): JSX.Element {
         <span className="font-bold">{deposit.name}</span>
         <span className="font-bold tabular-nums">{formatWon(deposit.amount)}</span>
       </div>
-      {time && <p className="text-sm text-muted-foreground tabular-nums">{time}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm text-muted-foreground tabular-nums">{time}</span>
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={open}
+          aria-controls={open ? `link-picker-${deposit.id}` : undefined}
+          data-ux-key={UX_KEYS.groupBuyOrderReconciler01LinkButton}
+          onClick={() => updateLedgerState((s) => togglePicker(s, deposit.id))}
+        >
+          주문자에게 잇기
+        </Button>
+      </div>
     </li>
+  );
+}
+
+// 손으로 이은 입금이 있는 주문자 행에 붙는 표시와 되돌리기 버튼.
+function ManualLink(props: { depositIds: string[] }): JSX.Element | null {
+  const { depositIds } = props;
+  if (depositIds.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <span className="flex items-center gap-1 text-sm font-semibold text-muted-foreground">
+        <Link2 aria-hidden className="size-4" />
+        손으로 이음
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => updateLedgerState((s) => unlinkDeposits(s, depositIds))}
+      >
+        잇기 취소
+      </Button>
+    </div>
   );
 }
 
@@ -73,9 +117,12 @@ function OrdererRow(props: { orderer: OrdererResult }): JSX.Element {
   const { orderer } = props;
   if (orderer.status !== 'mismatch') {
     return (
-      <li className="flex items-baseline justify-between gap-3 py-3">
-        <span className="font-bold">{orderer.name}</span>
-        <span className="tabular-nums">{formatWon(orderer.orderTotal)}</span>
+      <li className="flex flex-col gap-1 py-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-bold">{orderer.name}</span>
+          <span className="tabular-nums">{formatWon(orderer.orderTotal)}</span>
+        </div>
+        <ManualLink depositIds={orderer.manualDepositIds} />
       </li>
     );
   }
@@ -91,12 +138,13 @@ function OrdererRow(props: { orderer: OrdererResult }): JSX.Element {
           {formatDiff(orderer.orderTotal, orderer.paidTotal)}
         </span>
       </div>
+      <ManualLink depositIds={orderer.manualDepositIds} />
     </li>
   );
 }
 
-function GroupBlock(props: { group: ResultGroup }): JSX.Element {
-  const { group } = props;
+function GroupBlock(props: { group: ResultGroup; pickerFor: string | null; candidates: LinkCandidate[] }): JSX.Element {
+  const { group, pickerFor, candidates } = props;
   const meta = GROUPS[group.status];
   const { Icon } = meta;
   const count = group.status === 'unmatched' ? group.deposits.length : group.orderers.length;
@@ -113,7 +161,16 @@ function GroupBlock(props: { group: ResultGroup }): JSX.Element {
       </div>
       <ul className="flex flex-col divide-y">
         {group.status === 'unmatched'
-          ? group.deposits.map((deposit) => <DepositRow key={deposit.id} deposit={deposit} />)
+          ? group.deposits.map((deposit) => (
+              <Fragment key={deposit.id}>
+                <DepositRow deposit={deposit} open={pickerFor === deposit.id} />
+                {pickerFor === deposit.id && (
+                  <li className="pb-3">
+                    <LinkPicker depositId={deposit.id} candidates={candidates} />
+                  </li>
+                )}
+              </Fragment>
+            ))
           : group.orderers.map((orderer) => <OrdererRow key={orderer.name} orderer={orderer} />)}
       </ul>
     </div>
@@ -155,7 +212,12 @@ export function ReconcileSection(): JSX.Element | null {
         </p>
       </div>
       {resultGroups(result).map((group) => (
-        <GroupBlock key={group.status} group={group} />
+        <GroupBlock
+          key={group.status}
+          group={group}
+          pickerFor={state.pickerFor}
+          candidates={linkCandidates(result)}
+        />
       ))}
     </section>
   );
