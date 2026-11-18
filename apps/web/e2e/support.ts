@@ -784,3 +784,73 @@ export async function focusByKeyboard(page: Page, from: Locator, target: Locator
   }
   return false;
 }
+
+// 화면에서 요소가 차지한 상자. 좌표는 뷰포트 왼쪽 위가 기준이다.
+export type Box = { x: number; y: number; width: number; height: number; right: number; bottom: number };
+
+export type Size = { width: number; height: number };
+
+// 요소의 상자. 부르기 전에 쓰는 시험이 그 요소가 보이는지 먼저 기다린다.
+export async function boxOf(locator: Locator): Promise<Box> {
+  return locator.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+  });
+}
+
+// 자식 가운데 넓이가 0 보다 큰 첫 자식의 상자. 없으면 0 으로 채운 상자라 위치 단언이 실패한다.
+export async function firstVisibleChildBox(locator: Locator): Promise<Box> {
+  const boxes = await locator.evaluateAll((elements) =>
+    elements.flatMap((parent) =>
+      Array.from(parent.children).flatMap((child) => {
+        const rect = child.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return [];
+        return [{ x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom }];
+      }),
+    ),
+  );
+  return boxes[0] ?? { x: 0, y: 0, width: 0, height: 0, right: 0, bottom: 0 };
+}
+
+export type FixedBand = { key: string | null; position: string; box: Box };
+
+// 넓이가 0 보다 크고 position 이 fixed·sticky 인 모든 요소. key 는 가장 가까운 data-ux-key 값이다.
+export async function fixedBands(page: Page): Promise<FixedBand[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('*')).flatMap((el) => {
+      const position = getComputedStyle(el).position;
+      if (position !== 'fixed' && position !== 'sticky') return [];
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return [];
+      const key = el.closest('[data-ux-key]')?.getAttribute('data-ux-key') ?? null;
+      const box = { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+      return [{ key, position, box }];
+    }),
+  );
+}
+
+// 상자가 뷰포트 안에 있는지. 1px 안의 어긋남은 반올림으로 보고 받아 준다.
+export function insideViewport(box: Box, size: Size): boolean {
+  return box.x >= -1 && box.y >= -1 && box.right <= size.width + 1 && box.bottom <= size.height + 1;
+}
+
+// 두 상자가 가로·세로로 겹친 길이. 겹치지 않으면 0.
+export function overlapX(first: Box, second: Box): number {
+  return Math.max(0, Math.min(first.right, second.right) - Math.max(first.x, second.x));
+}
+
+export function overlapY(first: Box, second: Box): number {
+  return Math.max(0, Math.min(first.bottom, second.bottom) - Math.max(first.y, second.y));
+}
+
+// 가로·세로 모두 1px 넘게 겹치면 겹친 것으로 본다.
+export function overlaps(first: Box, second: Box): boolean {
+  return overlapX(first, second) > 1 && overlapY(first, second) > 1;
+}
+
+// 고정 띠 둘 이상이 위 끝(0)이나 아래 끝(뷰포트 높이)에 함께 닿으면 true.
+export function sharedEdge(bands: readonly FixedBand[], size: Size): boolean {
+  const atTop = bands.filter((band) => band.box.y <= 1).length;
+  const atBottom = bands.filter((band) => band.box.bottom >= size.height - 1).length;
+  return atTop >= 2 || atBottom >= 2;
+}
