@@ -24,6 +24,8 @@ describe('배치 기준값', () => {
 
 describe('isWideViewport', () => {
   it('window 가 없는 서버에서는 좁은 화면으로 본다', () => {
+    vi.stubGlobal('window', undefined);
+
     expect(isWideViewport()).toBe(false);
   });
 

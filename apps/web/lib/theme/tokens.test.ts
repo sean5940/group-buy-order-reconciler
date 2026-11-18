@@ -140,6 +140,10 @@ describe('THEME_TOKENS', () => {
     const hue = hueOf(THEME_TOKENS[mode].primary);
     expect(hue < 101 || hue > 230).toBe(true);
   });
+
+  it('라이트 주 색의 색상각은 DESIGN.md 가 적은 280도다', () => {
+    expect(hueOf(THEME_TOKENS.light.primary)).toBeCloseTo(280, 0);
+  });
 });
 
 describe('THEME_CSS_VARIABLE', () => {
@@ -151,11 +155,23 @@ describe('THEME_CSS_VARIABLE', () => {
     expect(new Set(variables).size).toBe(variables.length);
   });
 
-  it('shadcn 이름을 쓰는 토큰은 canvas·control-border·error·band 이고 나머지 status 토큰은 토큰 이름을 따른다', () => {
-    expect(THEME_CSS_VARIABLE.canvas).toBe('--background');
-    expect(THEME_CSS_VARIABLE['control-border']).toBe('--input');
-    expect(THEME_CSS_VARIABLE.error).toBe('--destructive');
-    expect(THEME_CSS_VARIABLE.band).toBe('--band');
+  it('색 역할 토큰 11개에 ADR-0004 2.1 표와 같은 이름을 주고 status 토큰은 토큰 이름을 따른다', () => {
+    const roleVariables = Object.fromEntries(
+      Object.entries(THEME_CSS_VARIABLE).filter(([token]) => !token.startsWith('status-')),
+    );
+    expect(roleVariables).toEqual({
+      canvas: '--background',
+      surface: '--card',
+      ink: '--foreground',
+      'ink-muted': '--muted-foreground',
+      primary: '--primary',
+      'on-primary': '--primary-foreground',
+      'control-border': '--input',
+      hairline: '--border',
+      error: '--destructive',
+      band: '--band',
+      'on-band': '--band-foreground',
+    });
     const statusTokens = (Object.keys(THEME_CSS_VARIABLE) as ThemeToken[]).filter((token) => token.startsWith('status-'));
     expect(statusTokens).toHaveLength(10);
     for (const token of statusTokens) {
