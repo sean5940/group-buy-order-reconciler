@@ -854,3 +854,45 @@ export function sharedEdge(bands: readonly FixedBand[], size: Size): boolean {
   const atBottom = bands.filter((band) => band.box.bottom >= size.height - 1).length;
   return atTop >= 2 || atBottom >= 2;
 }
+
+export type TabStop = { label: string; inOrder: boolean; inBank: boolean };
+
+// 문서 맨 앞에 크기 0 임시 요소를 꽂아 포커스한 뒤 Tab 을 누르며 포커스가 닿은 요소를 차례로 적는다.
+// 포커스가 bank Key 요소 안에 닿거나 max 번을 누르면 멈추고 임시 요소를 지운다.
+export async function tabTrace(
+  page: Page,
+  { order, bank }: { order: UxKey; bank: UxKey },
+  max = 80,
+): Promise<TabStop[]> {
+  await page.evaluate(() => {
+    const start = document.createElement('span');
+    start.id = 'tab-trace-start';
+    start.tabIndex = -1;
+    start.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    document.body.prepend(start);
+    start.focus();
+  });
+  const stops: TabStop[] = [];
+  try {
+    for (let step = 0; step < max; step += 1) {
+      await page.keyboard.press('Tab');
+      const stop = await page.evaluate(
+        ({ orderKey, bankKey }) => {
+          const el = document.activeElement;
+          const label = el?.getAttribute('aria-label') ?? el?.textContent?.trim().slice(0, 40) ?? '';
+          return {
+            label,
+            inOrder: Boolean(el?.closest(`[data-ux-key="${orderKey}"]`)),
+            inBank: Boolean(el?.closest(`[data-ux-key="${bankKey}"]`)),
+          };
+        },
+        { orderKey: order, bankKey: bank },
+      );
+      stops.push(stop);
+      if (stop.inBank) break;
+    }
+  } finally {
+    await page.evaluate(() => document.getElementById('tab-trace-start')?.remove());
+  }
+  return stops;
+}
