@@ -1,4 +1,5 @@
-// 재디자인 색 인수 시험(TC-001). 두 화면의 주 버튼 색과 페이지 바탕이 라이트·다크 모두 DESIGN.md 값인지 폰 화면에서 본다.
+// 재디자인 색 인수 시험(TC-001·002). TC-001 은 두 화면의 주 버튼 색과 페이지 바탕이 라이트·다크 모두 DESIGN.md 값인지 폰 화면에서 본다.
+// TC-002 는 본문 글자·주 버튼·입력 칸 경계·포커스 표시의 대비와 대조 상태 넷의 색·아이콘·글자를 본다.
 // 기대값은 THEME_TOKENS 와 이 파일에 글자로 적은 DESIGN.md hex 넷을 함께 견준다. 옛 청록·옛 바탕은 채널 숫자로만 적는다.
 
 import { expect, test } from '@playwright/test';
@@ -8,13 +9,20 @@ import {
   K,
   VIEWPORT,
   backgroundOf,
+  chooseBankColumns,
   contextFor,
+  contrastOf,
+  controlOf,
+  focusByKeyboard,
   hexOf,
   hueGap,
   hueOf,
   pageBackground,
   parseRgb,
+  pickFile,
+  proseColors,
   styleOf,
+  submitChat,
   ux,
   type Rgb,
 } from '../support';
@@ -77,6 +85,99 @@ test('TC-epic-20261119-001 두 화면의 주 버튼과 바탕 색이 라이트·
       }
       expect(parseRgb(canvas)).not.toEqual(OLD_CANVAS[mode]);
       expect(hexOf(buttonText)).toBe(THEME_TOKENS[mode]['on-primary']);
+    }
+
+    await context.close();
+  }
+});
+
+// 대조 결과의 상태 넷. 머리 요소와 그 안에 있어야 할 글자, 라벨 글자색이 되는 색 토큰.
+const STATES = [
+  { title: K.unmatchedTitle, label: '주인 없는 입금', token: 'status-unmatched' },
+  { title: K.mismatchTitle, label: '금액 불일치', token: 'status-mismatch' },
+  { title: K.unpaidTitle, label: '미입금', token: 'status-unpaid' },
+  { title: K.paidTitle, label: '입금 완료', token: 'status-paid' },
+] as const;
+
+test('TC-epic-20261119-002 라이트·다크 모두 대비 기준을 지키고 대조 상태 넷이 색·아이콘·글자로 보인다', async ({
+  browser,
+}) => {
+  test.slow();
+
+  for (const mode of ['light', 'dark'] as const) {
+    const context = await contextFor(browser, { viewport: VIEWPORT.phone, colorScheme: mode });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(ux(page, K.chatFile)).toBeVisible();
+
+    // 3차 화면에서 도우미가 예외 없이 값을 읽는지 본다. 단언이 아니라 읽기만 하는 줄이다.
+    const probe = ux(page, K.chatFile);
+    const probeText = (await styleOf(probe, ['color']))['color'] ?? '';
+    const probeBackground = await backgroundOf(probe);
+    contrastOf(probeText, probeBackground);
+    await proseColors(page.locator('body'));
+    await focusByKeyboard(page, probe, ux(page, K.productTable), 6);
+
+    await expect(ux(page, K.consentReject)).toBeVisible();
+    await ux(page, K.consentReject).click();
+
+    await submitChat(page, 'chat-android.txt');
+    const order = ux(page, K.orderSection);
+    await expect(order).toBeVisible();
+    await expect(ux(page, K.bankFile)).toBeVisible();
+    await pickFile(page, ux(page, K.bankFile), 'bank.csv');
+    await chooseBankColumns(page);
+
+    // 대조 전: 주 버튼과 주문 행의 글자색·바탕.
+    const reconcileButton = ux(page, K.reconcileButton);
+    await expect(reconcileButton).toBeVisible();
+    const buttonText = (await styleOf(reconcileButton, ['color']))['color'] ?? '';
+    const buttonBackground = await backgroundOf(reconcileButton);
+    const orderRow = order.getByText('사과 5kg').first();
+    const rowText = (await styleOf(orderRow, ['color']))['color'] ?? '';
+    const rowBackground = await backgroundOf(orderRow);
+
+    await reconcileButton.click();
+    const reconcile = ux(page, K.reconcileSection);
+    await expect(reconcile).toBeVisible();
+    const prose = await proseColors(reconcile);
+
+    // 입력 칸 경계: 칸 테두리와 칸이 놓인 전표 바탕의 대비.
+    const paste = ux(page, K.bankPaste);
+    const select = await controlOf(page, K.nameColumn, 'combobox');
+    const pasteBorder = await styleOf(paste, ['border-top-color', 'border-top-width']);
+    const selectBorder = await styleOf(select, ['border-top-color', 'border-top-width']);
+    const pasteSurface = await backgroundOf(paste.locator('xpath=..'));
+    const selectSurface = await backgroundOf(select.locator('xpath=..'));
+
+    // 포커스 표시: 앞 칸에서 Tab 으로 옮겨 :focus-visible 이 걸린 상태를 읽는다.
+    const focused = await focusByKeyboard(page, ux(page, K.bankFile), paste);
+    const focus = await styleOf(paste, ['outline-style', 'outline-width', 'outline-color']);
+
+    expect(contrastOf(rowText, rowBackground)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastOf(prose.color, prose.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastOf(buttonText, buttonBackground)).toBeGreaterThanOrEqual(4.5);
+    expect(hexOf(buttonBackground)).toBe(THEME_TOKENS[mode].primary);
+
+    expect(parseFloat(pasteBorder['border-top-width'] ?? '0')).toBeGreaterThanOrEqual(1);
+    expect(contrastOf(pasteBorder['border-top-color'] ?? '', pasteSurface)).toBeGreaterThanOrEqual(3);
+    expect(parseFloat(selectBorder['border-top-width'] ?? '0')).toBeGreaterThanOrEqual(1);
+    expect(contrastOf(selectBorder['border-top-color'] ?? '', selectSurface)).toBeGreaterThanOrEqual(3);
+
+    expect(focused).toBe(true);
+    expect(focus['outline-style']).not.toBe('none');
+    expect(parseFloat(focus['outline-width'] ?? '0')).toBeGreaterThanOrEqual(2);
+    expect(contrastOf(focus['outline-color'] ?? '', pasteSurface)).toBeGreaterThanOrEqual(3);
+
+    for (const state of STATES) {
+      const title = ux(page, state.title);
+      await expect(title).toBeVisible();
+      await expect(title.locator('svg')).not.toHaveCount(0);
+      await expect(title).toContainText(state.label);
+      const look = await styleOf(title, ['color', 'background-color']);
+      expect(hexOf(look['color'] ?? '')).toBe(THEME_TOKENS[mode][state.token]);
+      expect(hexOf(look['color'] ?? '')).not.toBe(hexOf(buttonBackground));
+      expect(hexOf(look['background-color'] ?? '')).not.toBe(hexOf(buttonBackground));
     }
 
     await context.close();

@@ -771,3 +771,16 @@ export async function proseColors(scope: Locator): Promise<{ text: string; color
     return { text: '', color: '', background: '' };
   });
 }
+
+// from 에서 Tab 을 max 번까지 눌러 target 안 요소에 포커스가 닿으면 true. 못 닿으면 Shift+Tab 으로 같은 횟수를 다시 해 보고, 그래도 못 닿으면 false.
+// 칸 순서가 바뀌어도 키보드로 닿는지만 보려는 것이라 방향 두 가지를 모두 시도한다.
+export async function focusByKeyboard(page: Page, from: Locator, target: Locator, max = 20): Promise<boolean> {
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await from.focus();
+    for (let step = 0; step < max; step += 1) {
+      await page.keyboard.press(key);
+      if (await target.evaluate((el) => el.contains(document.activeElement))) return true;
+    }
+  }
+  return false;
+}
