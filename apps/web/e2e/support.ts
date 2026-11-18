@@ -11,12 +11,21 @@ import { read, utils } from 'xlsx';
 import { UX_KEYS } from '../lib/ux-keys';
 
 export const K = {
-  // 3차 Key. 3차 화면이 쓰는 요소는 모두 이 값으로 찾는다.
-  pricingLink: UX_KEYS.groupBuyOrderReconcilerI301PricingLink,
-  consentBanner: UX_KEYS.groupBuyOrderReconcilerI301ConsentBanner,
-  consentText: UX_KEYS.groupBuyOrderReconcilerI301ConsentText,
-  consentAccept: UX_KEYS.groupBuyOrderReconcilerI301ConsentAccept,
-  consentReject: UX_KEYS.groupBuyOrderReconcilerI301ConsentReject,
+  // 이 에픽(재디자인)이 새로 단 Key 로 바꾼 여섯. 1~3차 시험이 쓰던 이름은 그대로 두고 값만 바꿨다.
+  pricingLink: UX_KEYS.epic2026111901PricingLink,
+  consentBanner: UX_KEYS.epic2026111901ConsentBanner,
+  consentText: UX_KEYS.epic2026111901ConsentText,
+  consentAccept: UX_KEYS.epic2026111901ConsentAccept,
+  consentReject: UX_KEYS.epic2026111901ConsentReject,
+  toolLink: UX_KEYS.epic2026111902ToolLink,
+  // 이 에픽이 새로 단 Key 중 1~3차 시험에 없던 것. 새 시험(redesign-*)만 쓴다.
+  siteHeader: UX_KEYS.epic2026111901SiteHeader,
+  brand: UX_KEYS.epic2026111901Brand,
+  pageBody: UX_KEYS.epic2026111901PageBody,
+  valueLine: UX_KEYS.epic2026111901ValueLine,
+  pricingSiteHeader: UX_KEYS.epic2026111902SiteHeader,
+  pricingBrand: UX_KEYS.epic2026111902Brand,
+  // 3차 Key. 3차 화면이 쓰는 나머지 요소는 모두 이 값으로 찾는다.
   orderSource: UX_KEYS.groupBuyOrderReconcilerI301OrderSource,
   sourceChat: UX_KEYS.groupBuyOrderReconcilerI301SourceChat,
   sourceForm: UX_KEYS.groupBuyOrderReconcilerI301SourceForm,
@@ -58,7 +67,6 @@ export const K = {
   unpaidTitle: UX_KEYS.groupBuyOrderReconcilerI301UnpaidTitle,
   paidGroup: UX_KEYS.groupBuyOrderReconcilerI301PaidGroup,
   paidTitle: UX_KEYS.groupBuyOrderReconcilerI301PaidTitle,
-  toolLink: UX_KEYS.groupBuyOrderReconcilerI302ToolLink,
   pricingTitle: UX_KEYS.groupBuyOrderReconcilerI302PricingTitle,
   freeTitle: UX_KEYS.groupBuyOrderReconcilerI302FreeTitle,
   paidPlanTitle: UX_KEYS.groupBuyOrderReconcilerI302PaidTitle,
@@ -621,6 +629,38 @@ export async function freshContext(browser: Browser): Promise<BrowserContext> {
     locale: 'ko-KR',
     acceptDownloads: true,
   });
+}
+
+// 재디자인 시험이 도는 두 화면 크기. 기본 390×844 와 별개로 컨텍스트 옵션으로 준다.
+export const VIEWPORT = {
+  phone: { width: 375, height: 667 },
+  wide: { width: 1280, height: 800 },
+} as const;
+
+// freshContext 와 같은 설정에 화면 크기와 밝기 모드를 얹어 컨텍스트를 만들고 gtag 요청을 막는다.
+export async function contextFor(
+  browser: Browser,
+  { viewport, colorScheme = 'light' }: { viewport: { width: number; height: number }; colorScheme?: 'light' | 'dark' },
+): Promise<BrowserContext> {
+  const context = await browser.newContext({
+    baseURL: SITE_ORIGIN,
+    viewport,
+    colorScheme,
+    timezoneId: 'Asia/Seoul',
+    locale: 'ko-KR',
+    acceptDownloads: true,
+  });
+  await routeGtag(context);
+  return context;
+}
+
+// 2차 TC-002 동작: 폼 응답 표본에서 「기타 주문」 열을 골라 주문표를 만든다. 단언은 쓰는 시험 몸에서 한다.
+export async function submitFormSample(page: Page): Promise<void> {
+  await chooseSource(page, 'form');
+  await fillProducts(page);
+  await pickFile(page, ux(page, K.formFile), 'i2/form-responses.csv');
+  await ux(page, K.formOrderColumns).getByRole('checkbox', { name: '기타 주문', exact: true }).check();
+  await ux(page, K.processButton).click();
 }
 
 export async function consentValue(page: Page): Promise<string | null> {
