@@ -553,7 +553,7 @@ export function withoutColumn(rows: string[][], header: string): string[][] {
   return rows.map((row) => row.filter((_, column) => column !== index));
 }
 
-export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; body: string };
+export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; method: string; body: string };
 
 // 컨텍스트 안 모든 페이지의 요청을 모은다. 본문은 UTF-8 글로 푼다.
 export function recordContextRequests(context: BrowserContext): RequestRecord[] {
@@ -569,6 +569,7 @@ export function recordContextRequests(context: BrowserContext): RequestRecord[] 
       url: request.url(),
       decodedUrl,
       resourceType: request.resourceType(),
+      method: request.method(),
       body: request.postDataBuffer()?.toString('utf8') ?? '',
     });
   });
@@ -895,4 +896,62 @@ export async function tabTrace(
     await page.evaluate(() => document.getElementById('tab-trace-start')?.remove());
   }
   return stops;
+}
+
+export type GtagConfig = { id: string; options: Record<string, unknown> };
+
+// window.dataLayer 의 ['config', 측정 ID, 옵션] 항목. 옵션이 없으면 빈 객체다.
+export async function dataLayerConfigs(page: Page): Promise<GtagConfig[]> {
+  return page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [];
+    return layer
+      .map((entry) => Array.prototype.slice.call(entry) as unknown[])
+      .filter((args) => args[0] === 'config')
+      .map((args) => ({
+        id: String(args[1]),
+        options: (args[2] && typeof args[2] === 'object' ? args[2] : {}) as Record<string, unknown>,
+      }));
+  });
+}
+
+// 주소의 경로에서 끝 `/` 를 뗀다. 경로가 비면 `/` 다.
+export function pathOf(url: string): string {
+  const path = new URL(url).pathname.replace(/\/+$/, '');
+  return path === '' ? '/' : path;
+}
+
+// 페이지 주 프레임이 이동할 때마다 주소를 모은다. 같은 문서 안 이동도 잡힌다. 페이지를 열기 전에 부른다.
+export function trackMainFrameUrls(page: Page): string[] {
+  const urls: string[] = [];
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) urls.push(frame.url());
+  });
+  return urls;
+}
+
+// a[href] 가운데 현재 페이지와 같은 출처를 가리키는 것의 경로(끝 `/` 를 뗀 값)를 중복 없이 모은다.
+export async function sameOriginPaths(page: Page): Promise<string[]> {
+  const { origin, hrefs } = await page.evaluate(() => ({
+    origin: location.origin,
+    hrefs: Array.from(document.querySelectorAll('a[href]')).map((anchor) => (anchor as HTMLAnchorElement).href),
+  }));
+  return [...new Set(hrefs.filter((href) => new URL(href).origin === origin).map(pathOf))];
+}
+
+export type PreregistrationField = { name: string; value: string };
+
+// 사전 등록 문서마다 칸 이름과 값을 읽는다. 에뮬레이터가 없으면 빈 목록이다.
+export async function readPreregistrationFields(request: APIRequestContext): Promise<PreregistrationField[][]> {
+  const response = await request
+    .get(`${EMULATOR}/v1/${PROJECT_PATH}/preregistrations`, {
+      headers: { Authorization: 'Bearer owner' },
+    })
+    .catch(() => undefined);
+  if (!response?.ok()) return [];
+  const body = (await response.json()) as {
+    documents?: { fields?: Record<string, Record<string, unknown>> }[];
+  };
+  return (body.documents ?? []).map((doc) =>
+    Object.entries(doc.fields ?? {}).map(([name, field]) => ({ name, value: String(Object.values(field)[0] ?? '') })),
+  );
 }
