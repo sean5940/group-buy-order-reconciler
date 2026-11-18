@@ -8,6 +8,7 @@ import type { APIRequestContext, Browser, BrowserContext, Download, Locator, Pag
 import iconv from 'iconv-lite';
 import { read, utils } from 'xlsx';
 
+import { contrastRatio } from '../lib/theme/tokens';
 import { UX_KEYS } from '../lib/ux-keys';
 
 export const K = {
@@ -665,4 +666,108 @@ export async function submitFormSample(page: Page): Promise<void> {
 
 export async function consentValue(page: Page): Promise<string | null> {
   return page.evaluate(() => localStorage.getItem('gonggu-jangbu.consent'));
+}
+
+export type Rgb = readonly [number, number, number];
+
+// 계산된 색 글자에서 빨강·초록·파랑 채널을 읽는다. 쉼표 꼴과 공백 꼴을 모두 받고 알파는 보지 않는다. 못 읽으면 null.
+export function parseRgb(css: string): Rgb | null {
+  const match = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(css.trim());
+  if (!match) return null;
+  return [Math.round(Number(match[1])), Math.round(Number(match[2])), Math.round(Number(match[3]))];
+}
+
+// 계산된 색 글자를 대문자 #RRGGBB 로 바꾼다. 못 읽으면 `unparsed:<원문>` 을 돌려줘 기대값과 다르게 비교되게 한다.
+export function hexOf(css: string): string {
+  const rgb = parseRgb(css);
+  if (!rgb) return `unparsed:${css}`;
+  return `#${rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+// 색상각(0~360도). 색을 못 읽은 null 이면 NaN 이라 이 값을 비교하는 단언이 실패한다.
+export function hueOf(rgb: Rgb | null): number {
+  if (!rgb) return Number.NaN;
+  const [red, green, blue] = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
+  const max = Math.max(red, green, blue);
+  const delta = max - Math.min(red, green, blue);
+  if (delta === 0) return 0;
+  let sector: number;
+  if (max === red) sector = ((green - blue) / delta) % 6;
+  else if (max === green) sector = (blue - red) / delta + 2;
+  else sector = (red - green) / delta + 4;
+  const hue = sector * 60;
+  return hue < 0 ? hue + 360 : hue;
+}
+
+// 두 색상각의 차이. 원 위의 짧은 쪽이라 0~180 이다.
+export function hueGap(first: number, second: number): number {
+  const diff = Math.abs(first - second) % 360;
+  return Math.min(diff, 360 - diff);
+}
+
+// WCAG 2 대비. 색을 못 읽거나 contrastRatio 가 던지면 0 을 돌려줘 예외 대신 단언이 실패하게 한다.
+export function contrastOf(foregroundCss: string, backgroundCss: string): number {
+  try {
+    return contrastRatio(hexOf(foregroundCss), hexOf(backgroundCss));
+  } catch {
+    return 0;
+  }
+}
+
+// 요소의 계산된 스타일 속성 값. 속성 이름은 CSS 이름(`border-top-color`)으로 준다.
+export async function styleOf(locator: Locator, props: readonly string[]): Promise<Record<string, string>> {
+  return locator.evaluate((el, names) => {
+    const style = getComputedStyle(el);
+    return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
+  }, [...props]);
+}
+
+// 요소에서 조상으로 올라가며 처음 만나는 불투명(알파 1) background-color. 끝까지 없으면 ''.
+export async function backgroundOf(locator: Locator): Promise<string> {
+  return locator.evaluate((el) => {
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const css = getComputedStyle(node).backgroundColor;
+      const parts = (/^rgba?\(([^)]*)\)/.exec(css)?.[1] ?? '').split(/[\s,/]+/).filter(Boolean);
+      const alpha = parts.length > 3 ? Number(parts[3]) : 1;
+      if (parts.length >= 3 && alpha === 1) return css;
+    }
+    return '';
+  });
+}
+
+// 페이지 바탕: body 의 background-color. 투명이면 html 의 값을 쓴다.
+export async function pageBackground(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const body = getComputedStyle(document.body).backgroundColor;
+    const parts = (/^rgba?\(([^)]*)\)/.exec(body)?.[1] ?? '').split(/[\s,/]+/).filter(Boolean);
+    const clear = body === 'transparent' || (parts.length > 3 && Number(parts[3]) === 0);
+    return clear ? getComputedStyle(document.documentElement).backgroundColor : body;
+  });
+}
+
+// scope 안에서 직접 가진 글자가 10자 이상인 첫 요소의 글자색과 바탕. 스크립트·스타일 태그와 크기 0 요소는 건너뛴다.
+export async function proseColors(scope: Locator): Promise<{ text: string; color: string; background: string }> {
+  return scope.evaluate((root) => {
+    const solidBackground = (el: Element): string => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const css = getComputedStyle(node).backgroundColor;
+        const parts = (/^rgba?\(([^)]*)\)/.exec(css)?.[1] ?? '').split(/[\s,/]+/).filter(Boolean);
+        const alpha = parts.length > 3 ? Number(parts[3]) : 1;
+        if (parts.length >= 3 && alpha === 1) return css;
+      }
+      return '';
+    };
+    for (const el of [root, ...Array.from(root.querySelectorAll('*'))]) {
+      if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const own = Array.from(el.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim();
+      if (own.length >= 10) return { text: own.slice(0, 40), color: getComputedStyle(el).color, background: solidBackground(el) };
+    }
+    return { text: '', color: '', background: '' };
+  });
 }
