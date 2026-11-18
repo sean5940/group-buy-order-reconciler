@@ -1,4 +1,4 @@
-// UX Key 레지스트리. 2차 Key 28개(UX-i2-01 27개·UX-i2-02 1개)와 3차 Key 54개(UX-i3-01 46개·UX-i3-02 8개)를 함께 둔다.
+// UX Key 레지스트리. 2차 Key 28개(UX-i2-01 27개·UX-i2-02 1개)와 3차 Key 54개(UX-i3-01 46개·UX-i3-02 8개)와 에픽 20261119 Key 12개를 함께 둔다.
 // 화면은 3차 레지스트리에 있는 요소에 3차 Key 를, 없는 요소에 2차 Key 를 data-ux-key 속성으로 단다.
 // 속성 이름은 Key 에서 'ux.' 를 떼고 낙타 표기로 이은 이름이다.
 
@@ -92,4 +92,20 @@ export const UX_KEYS = {
   groupBuyOrderReconcilerI302SubmitButton: 'ux.group_buy_order_reconciler_i3.02.submit_button',
   groupBuyOrderReconcilerI302EmailError: 'ux.group_buy_order_reconciler_i3.02.email_error',
   groupBuyOrderReconcilerI302OfflineMessage: 'ux.group_buy_order_reconciler_i3.02.offline_message',
+
+  // epic-20261119 재디자인 UX-epic-20261119-01 정리 도구
+  epic2026111901SiteHeader: 'ux.epic_20261119.01.site_header',
+  epic2026111901Brand: 'ux.epic_20261119.01.brand',
+  epic2026111901PricingLink: 'ux.epic_20261119.01.pricing_link',
+  epic2026111901PageBody: 'ux.epic_20261119.01.page_body',
+  epic2026111901ValueLine: 'ux.epic_20261119.01.value_line',
+  epic2026111901ConsentBanner: 'ux.epic_20261119.01.consent_banner',
+  epic2026111901ConsentText: 'ux.epic_20261119.01.consent_text',
+  epic2026111901ConsentAccept: 'ux.epic_20261119.01.consent_accept',
+  epic2026111901ConsentReject: 'ux.epic_20261119.01.consent_reject',
+
+  // epic-20261119 재디자인 UX-epic-20261119-02 가격 안내
+  epic2026111902SiteHeader: 'ux.epic_20261119.02.site_header',
+  epic2026111902Brand: 'ux.epic_20261119.02.brand',
+  epic2026111902ToolLink: 'ux.epic_20261119.02.tool_link',
 } as const satisfies { readonly [id: string]: string };
