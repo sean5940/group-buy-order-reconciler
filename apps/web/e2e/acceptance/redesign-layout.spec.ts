@@ -97,6 +97,7 @@ test('TC-epic-20261119-004 두 화면의 고정 띠가 겹치지 않고 높이 �
       await expect(header).toBeVisible();
 
       const bands = await fixedBands(page);
+      expect(bands.map((band) => band.key)).toContain(K.consentBanner);
       expect(bands.reduce((sum, band) => sum + band.box.height, 0)).toBeLessThanOrEqual(100);
       for (const [index, first] of bands.entries()) {
         for (const second of bands.slice(index + 1)) {
