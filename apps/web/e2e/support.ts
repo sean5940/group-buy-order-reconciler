@@ -8,15 +8,25 @@ import type { APIRequestContext, Browser, BrowserContext, Download, Locator, Pag
 import iconv from 'iconv-lite';
 import { read, utils } from 'xlsx';
 
+import { contrastRatio } from '../lib/theme/tokens';
 import { UX_KEYS } from '../lib/ux-keys';
 
 export const K = {
-  // 3차 Key. 3차 화면이 쓰는 요소는 모두 이 값으로 찾는다.
-  pricingLink: UX_KEYS.groupBuyOrderReconcilerI301PricingLink,
-  consentBanner: UX_KEYS.groupBuyOrderReconcilerI301ConsentBanner,
-  consentText: UX_KEYS.groupBuyOrderReconcilerI301ConsentText,
-  consentAccept: UX_KEYS.groupBuyOrderReconcilerI301ConsentAccept,
-  consentReject: UX_KEYS.groupBuyOrderReconcilerI301ConsentReject,
+  // 이 에픽(재디자인)이 새로 단 Key 로 바꾼 여섯. 1~3차 시험이 쓰던 이름은 그대로 두고 값만 바꿨다.
+  pricingLink: UX_KEYS.epic2026111901PricingLink,
+  consentBanner: UX_KEYS.epic2026111901ConsentBanner,
+  consentText: UX_KEYS.epic2026111901ConsentText,
+  consentAccept: UX_KEYS.epic2026111901ConsentAccept,
+  consentReject: UX_KEYS.epic2026111901ConsentReject,
+  toolLink: UX_KEYS.epic2026111902ToolLink,
+  // 이 에픽이 새로 단 Key 중 1~3차 시험에 없던 것. 새 시험(redesign-*)만 쓴다.
+  siteHeader: UX_KEYS.epic2026111901SiteHeader,
+  brand: UX_KEYS.epic2026111901Brand,
+  pageBody: UX_KEYS.epic2026111901PageBody,
+  valueLine: UX_KEYS.epic2026111901ValueLine,
+  pricingSiteHeader: UX_KEYS.epic2026111902SiteHeader,
+  pricingBrand: UX_KEYS.epic2026111902Brand,
+  // 3차 Key. 3차 화면이 쓰는 나머지 요소는 모두 이 값으로 찾는다.
   orderSource: UX_KEYS.groupBuyOrderReconcilerI301OrderSource,
   sourceChat: UX_KEYS.groupBuyOrderReconcilerI301SourceChat,
   sourceForm: UX_KEYS.groupBuyOrderReconcilerI301SourceForm,
@@ -58,7 +68,6 @@ export const K = {
   unpaidTitle: UX_KEYS.groupBuyOrderReconcilerI301UnpaidTitle,
   paidGroup: UX_KEYS.groupBuyOrderReconcilerI301PaidGroup,
   paidTitle: UX_KEYS.groupBuyOrderReconcilerI301PaidTitle,
-  toolLink: UX_KEYS.groupBuyOrderReconcilerI302ToolLink,
   pricingTitle: UX_KEYS.groupBuyOrderReconcilerI302PricingTitle,
   freeTitle: UX_KEYS.groupBuyOrderReconcilerI302FreeTitle,
   paidPlanTitle: UX_KEYS.groupBuyOrderReconcilerI302PaidTitle,
@@ -544,7 +553,7 @@ export function withoutColumn(rows: string[][], header: string): string[][] {
   return rows.map((row) => row.filter((_, column) => column !== index));
 }
 
-export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; body: string };
+export type RequestRecord = { url: string; decodedUrl: string; resourceType: string; method: string; body: string };
 
 // 컨텍스트 안 모든 페이지의 요청을 모은다. 본문은 UTF-8 글로 푼다.
 export function recordContextRequests(context: BrowserContext): RequestRecord[] {
@@ -560,6 +569,7 @@ export function recordContextRequests(context: BrowserContext): RequestRecord[] 
       url: request.url(),
       decodedUrl,
       resourceType: request.resourceType(),
+      method: request.method(),
       body: request.postDataBuffer()?.toString('utf8') ?? '',
     });
   });
@@ -623,6 +633,325 @@ export async function freshContext(browser: Browser): Promise<BrowserContext> {
   });
 }
 
+// 재디자인 시험이 도는 두 화면 크기. 기본 390×844 와 별개로 컨텍스트 옵션으로 준다.
+export const VIEWPORT = {
+  phone: { width: 375, height: 667 },
+  wide: { width: 1280, height: 800 },
+} as const;
+
+// freshContext 와 같은 설정에 화면 크기와 밝기 모드를 얹어 컨텍스트를 만들고 gtag 요청을 막는다.
+export async function contextFor(
+  browser: Browser,
+  { viewport, colorScheme = 'light' }: { viewport: { width: number; height: number }; colorScheme?: 'light' | 'dark' },
+): Promise<BrowserContext> {
+  const context = await browser.newContext({
+    baseURL: SITE_ORIGIN,
+    viewport,
+    colorScheme,
+    timezoneId: 'Asia/Seoul',
+    locale: 'ko-KR',
+    acceptDownloads: true,
+  });
+  await routeGtag(context);
+  return context;
+}
+
+// 2차 TC-002 동작: 폼 응답 표본에서 「기타 주문」 열을 골라 주문표를 만든다. 단언은 쓰는 시험 몸에서 한다.
+export async function submitFormSample(page: Page): Promise<void> {
+  await chooseSource(page, 'form');
+  await fillProducts(page);
+  await pickFile(page, ux(page, K.formFile), 'i2/form-responses.csv');
+  await ux(page, K.formOrderColumns).getByRole('checkbox', { name: '기타 주문', exact: true }).check();
+  await ux(page, K.processButton).click();
+}
+
 export async function consentValue(page: Page): Promise<string | null> {
   return page.evaluate(() => localStorage.getItem('gonggu-jangbu.consent'));
+}
+
+export type Rgb = readonly [number, number, number];
+
+// 계산된 색 글자에서 빨강·초록·파랑 채널을 읽는다. 쉼표 꼴과 공백 꼴을 모두 받고 알파는 보지 않는다. 못 읽으면 null.
+export function parseRgb(css: string): Rgb | null {
+  const match = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(css.trim());
+  if (!match) return null;
+  return [Math.round(Number(match[1])), Math.round(Number(match[2])), Math.round(Number(match[3]))];
+}
+
+// 계산된 색 글자를 대문자 #RRGGBB 로 바꾼다. 못 읽으면 `unparsed:<원문>` 을 돌려줘 기대값과 다르게 비교되게 한다.
+export function hexOf(css: string): string {
+  const rgb = parseRgb(css);
+  if (!rgb) return `unparsed:${css}`;
+  return `#${rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+// 색상각(0~360도). 색을 못 읽은 null 이면 NaN 이라 이 값을 비교하는 단언이 실패한다.
+export function hueOf(rgb: Rgb | null): number {
+  if (!rgb) return Number.NaN;
+  const [red, green, blue] = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
+  const max = Math.max(red, green, blue);
+  const delta = max - Math.min(red, green, blue);
+  if (delta === 0) return 0;
+  let sector: number;
+  if (max === red) sector = ((green - blue) / delta) % 6;
+  else if (max === green) sector = (blue - red) / delta + 2;
+  else sector = (red - green) / delta + 4;
+  const hue = sector * 60;
+  return hue < 0 ? hue + 360 : hue;
+}
+
+// 두 색상각의 차이. 원 위의 짧은 쪽이라 0~180 이다.
+export function hueGap(first: number, second: number): number {
+  const diff = Math.abs(first - second) % 360;
+  return Math.min(diff, 360 - diff);
+}
+
+// WCAG 2 대비. 색을 못 읽거나 contrastRatio 가 던지면 0 을 돌려줘 예외 대신 단언이 실패하게 한다.
+export function contrastOf(foregroundCss: string, backgroundCss: string): number {
+  try {
+    return contrastRatio(hexOf(foregroundCss), hexOf(backgroundCss));
+  } catch {
+    return 0;
+  }
+}
+
+// 요소의 계산된 스타일 속성 값. 속성 이름은 CSS 이름(`border-top-color`)으로 준다.
+export async function styleOf(locator: Locator, props: readonly string[]): Promise<Record<string, string>> {
+  return locator.evaluate((el, names) => {
+    const style = getComputedStyle(el);
+    return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]));
+  }, [...props]);
+}
+
+// 요소에서 조상으로 올라가며 처음 만나는 불투명(알파 1) background-color. 끝까지 없으면 ''.
+export async function backgroundOf(locator: Locator): Promise<string> {
+  return locator.evaluate((el) => {
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const css = getComputedStyle(node).backgroundColor;
+      const parts = (/^rgba?\(([^)]*)\)/.exec(css)?.[1] ?? '').split(/[\s,/]+/).filter(Boolean);
+      const alpha = parts.length > 3 ? Number(parts[3]) : 1;
+      if (parts.length >= 3 && alpha === 1) return css;
+    }
+    return '';
+  });
+}
+
+// 페이지 바탕: body 의 background-color. 투명이면 html 의 값을 쓴다.
+export async function pageBackground(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const body = getComputedStyle(document.body).backgroundColor;
+    const parts = (/^rgba?\(([^)]*)\)/.exec(body)?.[1] ?? '').split(/[\s,/]+/).filter(Boolean);
+    const clear = body === 'transparent' || (parts.length > 3 && Number(parts[3]) === 0);
+    return clear ? getComputedStyle(document.documentElement).backgroundColor : body;
+  });
+}
+
+// scope 안에서 직접 가진 글자가 10자 이상인 첫 요소의 글자색과 바탕. 스크립트·스타일 태그와 크기 0 요소는 건너뛴다.
+export async function proseColors(scope: Locator): Promise<{ text: string; color: string; background: string }> {
+  return scope.evaluate((root) => {
+    const solidBackground = (el: Element): string => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const css = getComputedStyle(node).backgroundColor;
+        const parts = (/^rgba?\(([^)]*)\)/.exec(css)?.[1] ?? '').split(/[\s,/]+/).filter(Boolean);
+        const alpha = parts.length > 3 ? Number(parts[3]) : 1;
+        if (parts.length >= 3 && alpha === 1) return css;
+      }
+      return '';
+    };
+    for (const el of [root, ...Array.from(root.querySelectorAll('*'))]) {
+      if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const own = Array.from(el.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim();
+      if (own.length >= 10) return { text: own.slice(0, 40), color: getComputedStyle(el).color, background: solidBackground(el) };
+    }
+    return { text: '', color: '', background: '' };
+  });
+}
+
+// from 에서 Tab 을 max 번까지 눌러 target 안 요소에 포커스가 닿으면 true. 못 닿으면 Shift+Tab 으로 같은 횟수를 다시 해 보고, 그래도 못 닿으면 false.
+// 칸 순서가 바뀌어도 키보드로 닿는지만 보려는 것이라 방향 두 가지를 모두 시도한다.
+export async function focusByKeyboard(page: Page, from: Locator, target: Locator, max = 20): Promise<boolean> {
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await from.focus();
+    for (let step = 0; step < max; step += 1) {
+      await page.keyboard.press(key);
+      if (await target.evaluate((el) => el.contains(document.activeElement))) return true;
+    }
+  }
+  return false;
+}
+
+// 화면에서 요소가 차지한 상자. 좌표는 뷰포트 왼쪽 위가 기준이다.
+export type Box = { x: number; y: number; width: number; height: number; right: number; bottom: number };
+
+export type Size = { width: number; height: number };
+
+// 요소의 상자. 부르기 전에 쓰는 시험이 그 요소가 보이는지 먼저 기다린다.
+export async function boxOf(locator: Locator): Promise<Box> {
+  return locator.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+  });
+}
+
+// 자식 가운데 넓이가 0 보다 큰 첫 자식의 상자. 없으면 0 으로 채운 상자라 위치 단언이 실패한다.
+export async function firstVisibleChildBox(locator: Locator): Promise<Box> {
+  const boxes = await locator.evaluateAll((elements) =>
+    elements.flatMap((parent) =>
+      Array.from(parent.children).flatMap((child) => {
+        const rect = child.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return [];
+        return [{ x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom }];
+      }),
+    ),
+  );
+  return boxes[0] ?? { x: 0, y: 0, width: 0, height: 0, right: 0, bottom: 0 };
+}
+
+export type FixedBand = { key: string | null; position: string; box: Box };
+
+// 넓이가 0 보다 크고 position 이 fixed·sticky 인 모든 요소. key 는 가장 가까운 data-ux-key 값이다.
+export async function fixedBands(page: Page): Promise<FixedBand[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('*')).flatMap((el) => {
+      const position = getComputedStyle(el).position;
+      if (position !== 'fixed' && position !== 'sticky') return [];
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return [];
+      const key = el.closest('[data-ux-key]')?.getAttribute('data-ux-key') ?? null;
+      const box = { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+      return [{ key, position, box }];
+    }),
+  );
+}
+
+// 상자가 뷰포트 안에 있는지. 1px 안의 어긋남은 반올림으로 보고 받아 준다.
+export function insideViewport(box: Box, size: Size): boolean {
+  return box.x >= -1 && box.y >= -1 && box.right <= size.width + 1 && box.bottom <= size.height + 1;
+}
+
+// 두 상자가 가로·세로로 겹친 길이. 겹치지 않으면 0.
+export function overlapX(first: Box, second: Box): number {
+  return Math.max(0, Math.min(first.right, second.right) - Math.max(first.x, second.x));
+}
+
+export function overlapY(first: Box, second: Box): number {
+  return Math.max(0, Math.min(first.bottom, second.bottom) - Math.max(first.y, second.y));
+}
+
+// 가로·세로 모두 1px 넘게 겹치면 겹친 것으로 본다.
+export function overlaps(first: Box, second: Box): boolean {
+  return overlapX(first, second) > 1 && overlapY(first, second) > 1;
+}
+
+// 고정 띠 둘 이상이 위 끝(0)이나 아래 끝(뷰포트 높이)에 함께 닿으면 true.
+export function sharedEdge(bands: readonly FixedBand[], size: Size): boolean {
+  const atTop = bands.filter((band) => band.box.y <= 1).length;
+  const atBottom = bands.filter((band) => band.box.bottom >= size.height - 1).length;
+  return atTop >= 2 || atBottom >= 2;
+}
+
+export type TabStop = { label: string; inOrder: boolean; inBank: boolean };
+
+// 문서 맨 앞에 크기 0 임시 요소를 꽂아 포커스한 뒤 Tab 을 누르며 포커스가 닿은 요소를 차례로 적는다.
+// 포커스가 bank Key 요소 안에 닿거나 max 번을 누르면 멈추고 임시 요소를 지운다.
+export async function tabTrace(
+  page: Page,
+  { order, bank }: { order: UxKey; bank: UxKey },
+  max = 80,
+): Promise<TabStop[]> {
+  await page.evaluate(() => {
+    const start = document.createElement('span');
+    start.id = 'tab-trace-start';
+    start.tabIndex = -1;
+    start.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    document.body.prepend(start);
+    start.focus();
+  });
+  const stops: TabStop[] = [];
+  try {
+    for (let step = 0; step < max; step += 1) {
+      await page.keyboard.press('Tab');
+      const stop = await page.evaluate(
+        ({ orderKey, bankKey }) => {
+          const el = document.activeElement;
+          const label = el?.getAttribute('aria-label') ?? el?.textContent?.trim().slice(0, 40) ?? '';
+          return {
+            label,
+            inOrder: Boolean(el?.closest(`[data-ux-key="${orderKey}"]`)),
+            inBank: Boolean(el?.closest(`[data-ux-key="${bankKey}"]`)),
+          };
+        },
+        { orderKey: order, bankKey: bank },
+      );
+      stops.push(stop);
+      if (stop.inBank) break;
+    }
+  } finally {
+    await page.evaluate(() => document.getElementById('tab-trace-start')?.remove());
+  }
+  return stops;
+}
+
+export type GtagConfig = { id: string; options: Record<string, unknown> };
+
+// window.dataLayer 의 ['config', 측정 ID, 옵션] 항목. 옵션이 없으면 빈 객체다.
+export async function dataLayerConfigs(page: Page): Promise<GtagConfig[]> {
+  return page.evaluate(() => {
+    const layer = (window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [];
+    return layer
+      .map((entry) => Array.prototype.slice.call(entry) as unknown[])
+      .filter((args) => args[0] === 'config')
+      .map((args) => ({
+        id: String(args[1]),
+        options: (args[2] && typeof args[2] === 'object' ? args[2] : {}) as Record<string, unknown>,
+      }));
+  });
+}
+
+// 주소의 경로에서 끝 `/` 를 뗀다. 경로가 비면 `/` 다.
+export function pathOf(url: string): string {
+  const path = new URL(url).pathname.replace(/\/+$/, '');
+  return path === '' ? '/' : path;
+}
+
+// 페이지 주 프레임이 이동할 때마다 주소를 모은다. 같은 문서 안 이동도 잡힌다. 페이지를 열기 전에 부른다.
+export function trackMainFrameUrls(page: Page): string[] {
+  const urls: string[] = [];
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) urls.push(frame.url());
+  });
+  return urls;
+}
+
+// a[href] 가운데 현재 페이지와 같은 출처를 가리키는 것의 경로(끝 `/` 를 뗀 값)를 중복 없이 모은다.
+export async function sameOriginPaths(page: Page): Promise<string[]> {
+  const { origin, hrefs } = await page.evaluate(() => ({
+    origin: location.origin,
+    hrefs: Array.from(document.querySelectorAll('a[href]')).map((anchor) => (anchor as HTMLAnchorElement).href),
+  }));
+  return [...new Set(hrefs.filter((href) => new URL(href).origin === origin).map(pathOf))];
+}
+
+export type PreregistrationField = { name: string; value: string };
+
+// 사전 등록 문서마다 칸 이름과 값을 읽는다. 에뮬레이터가 없으면 빈 목록이다.
+export async function readPreregistrationFields(request: APIRequestContext): Promise<PreregistrationField[][]> {
+  const response = await request
+    .get(`${EMULATOR}/v1/${PROJECT_PATH}/preregistrations`, {
+      headers: { Authorization: 'Bearer owner' },
+    })
+    .catch(() => undefined);
+  if (!response?.ok()) return [];
+  const body = (await response.json()) as {
+    documents?: { fields?: Record<string, Record<string, unknown>> }[];
+  };
+  return (body.documents ?? []).map((doc) =>
+    Object.entries(doc.fields ?? {}).map(([name, field]) => ({ name, value: String(Object.values(field)[0] ?? '') })),
+  );
 }
