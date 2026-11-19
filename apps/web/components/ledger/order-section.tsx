@@ -73,9 +73,9 @@ export function OrderSection(props: { sheet: OrderSheet }): JSX.Element {
     <section
       aria-labelledby="order-title"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301OrderSection}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-4 rounded-xl bg-card p-4"
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-3">
         <h2 id="order-title" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301OrderTitle} className="text-lg font-bold">
           사람별 주문표
         </h2>
@@ -84,7 +84,7 @@ export function OrderSection(props: { sheet: OrderSheet }): JSX.Element {
 
       <table className="w-full border-collapse text-[0.9375rem] leading-normal">
         <thead>
-          <tr className="border-b-2 border-foreground">
+          <tr className="border-b border-foreground">
             <th scope="col" className="py-2 text-left font-semibold">
               상품과 옵션
             </th>

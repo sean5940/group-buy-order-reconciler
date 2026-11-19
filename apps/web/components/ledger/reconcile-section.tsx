@@ -88,7 +88,7 @@ function SuggestList(props: {
   return (
     <div
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201SuggestList}
-      className="mt-2 flex flex-col gap-2 rounded-lg bg-muted p-3"
+      className="mt-2 flex flex-col gap-2 rounded-lg bg-background p-3"
     >
       <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201SuggestTitle} className="text-sm">
         이름이 비슷한 주문자예요. 맞으면 눌러서 이어 주세요.
@@ -290,13 +290,13 @@ export function ReconcileSection(): JSX.Element | null {
       ref={sectionRef}
       aria-labelledby="reconcile-title"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ReconcileSection}
-      className="flex scroll-mt-18 flex-col gap-4 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-4 rounded-xl bg-card p-4"
     >
       <div className="flex flex-col gap-1">
         <h2
           id="reconcile-title"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ReconcileTitle}
-          className="text-lg font-bold"
+          className="border-b-2 border-foreground pb-3 text-lg font-bold"
         >
           대조 결과
         </h2>

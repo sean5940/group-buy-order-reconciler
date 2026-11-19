@@ -88,7 +88,7 @@ function BankErrorText(props: { kind: BankFailReason }): JSX.Element {
     <p
       role="alert"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankError}
-      className="flex items-start gap-2 text-sm text-status-unpaid"
+      className="flex items-start gap-2 text-sm text-destructive"
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
       {BANK_FAIL_MESSAGE[props.kind]}
@@ -146,7 +146,7 @@ function ColumnSelect(props: {
 // 은행 꼴을 알아봤을 때만 열 고르기 바로 위에 둔다. 열을 바꿔도 읽을 때 알아본 꼴이라 그대로 남는다.
 function BankPresetNotice(props: { label: string }): JSX.Element {
   return (
-    <div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
+    <div className="flex flex-col gap-1 rounded-lg bg-background p-3">
       <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankPreset} className="flex items-center gap-2 font-bold">
         <Landmark aria-hidden className="size-5 shrink-0" />
         {props.label} 거래내역으로 알아봤어요
@@ -189,7 +189,7 @@ function ReadTable(props: { bank: BankState; presetLabel: string | null; reconci
         type="button"
         variant={reconciled ? 'outline' : 'default'}
         data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ReconcileButton}
-        className="w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+        className="w-full"
         disabled={!canReconcile(bank)}
         onClick={startReconcile}
       >
@@ -218,10 +218,14 @@ export function BankSection(): JSX.Element {
     <section
       aria-labelledby="bank-title"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankSection}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-4 rounded-xl bg-card p-4"
     >
       <div className="flex flex-col gap-1">
-        <h2 id="bank-title" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankTitle} className="text-lg font-bold">
+        <h2
+          id="bank-title"
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankTitle}
+          className="border-b-2 border-foreground pb-3 text-lg font-bold"
+        >
           입금 대조
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -238,7 +242,7 @@ export function BankSection(): JSX.Element {
             aria-describedby="bank-file-help"
             aria-invalid={fileError !== null || undefined}
             data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankFile}
-            className={cn(fileError && 'border-2 border-status-unpaid')}
+            className={cn(fileError && 'border-2 border-destructive')}
             onClick={() => fileInputRef.current?.click()}
           >
             <FileText aria-hidden />

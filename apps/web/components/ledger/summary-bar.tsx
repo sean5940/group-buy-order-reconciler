@@ -18,7 +18,7 @@ export function SummaryBar(): JSX.Element | null {
   return (
     <section
       aria-label={state.sheetOrigin?.kind === 'form' ? '넣은 폼 응답' : '넣은 대화'}
-      className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+      className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold">{summary.source}</p>
