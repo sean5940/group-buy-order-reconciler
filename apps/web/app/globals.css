@@ -124,4 +124,13 @@
     @apply bg-background text-foreground font-sans;
     line-height: 1.6;
   }
+  /* 동의 띠가 떠 있는 동안 본문 끝이 띠에 가리지 않게 띠 높이 상한만큼 아래 여백을 둔다. */
+  html[data-consent-band="open"] body {
+    padding-bottom: 96px;
+  }
+  @media (min-width: 1024px) {
+    html[data-consent-band="open"] body {
+      padding-bottom: 68px;
+    }
+  }
 }

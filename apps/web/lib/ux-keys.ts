@@ -1,5 +1,5 @@
-// UX Key 레지스트리. 2차 Key 28개(UX-i2-01 27개·UX-i2-02 1개)와 3차 Key 54개(UX-i3-01 46개·UX-i3-02 8개)와 에픽 20261119 Key 12개를 함께 둔다.
-// 화면은 3차 레지스트리에 있는 요소에 3차 Key 를, 없는 요소에 2차 Key 를 data-ux-key 속성으로 단다.
+// UX Key 레지스트리. 2차 Key 28개(UX-i2-01 27개·UX-i2-02 1개)와 3차 Key 48개(UX-i3-01 41개·UX-i3-02 7개)와 에픽 20261119 Key 12개를 함께 둔다.
+// 화면은 에픽 20261119 레지스트리에 있는 요소에 그 Key 를, 그다음 3차에 있는 요소에 3차 Key 를, 나머지에 2차 Key 를 data-ux-key 속성으로 단다.
 // 속성 이름은 Key 에서 'ux.' 를 떼고 낙타 표기로 이은 이름이다.
 
 export const UX_KEYS = {
@@ -36,11 +36,6 @@ export const UX_KEYS = {
   groupBuyOrderReconcilerI202DoneMessage: 'ux.group_buy_order_reconciler_i2.02.done_message',
 
   // UX-i3-01 정리 도구
-  groupBuyOrderReconcilerI301PricingLink: 'ux.group_buy_order_reconciler_i3.01.pricing_link',
-  groupBuyOrderReconcilerI301ConsentBanner: 'ux.group_buy_order_reconciler_i3.01.consent_banner',
-  groupBuyOrderReconcilerI301ConsentText: 'ux.group_buy_order_reconciler_i3.01.consent_text',
-  groupBuyOrderReconcilerI301ConsentAccept: 'ux.group_buy_order_reconciler_i3.01.consent_accept',
-  groupBuyOrderReconcilerI301ConsentReject: 'ux.group_buy_order_reconciler_i3.01.consent_reject',
   groupBuyOrderReconcilerI301OrderSource: 'ux.group_buy_order_reconciler_i3.01.order_source',
   groupBuyOrderReconcilerI301SourceChat: 'ux.group_buy_order_reconciler_i3.01.source_chat',
   groupBuyOrderReconcilerI301SourceForm: 'ux.group_buy_order_reconciler_i3.01.source_form',
@@ -84,7 +79,6 @@ export const UX_KEYS = {
   groupBuyOrderReconcilerI301PaidTitle: 'ux.group_buy_order_reconciler_i3.01.paid_title',
 
   // UX-i3-02 가격 안내
-  groupBuyOrderReconcilerI302ToolLink: 'ux.group_buy_order_reconciler_i3.02.tool_link',
   groupBuyOrderReconcilerI302PricingTitle: 'ux.group_buy_order_reconciler_i3.02.pricing_title',
   groupBuyOrderReconcilerI302FreeTitle: 'ux.group_buy_order_reconciler_i3.02.free_title',
   groupBuyOrderReconcilerI302PaidTitle: 'ux.group_buy_order_reconciler_i3.02.paid_title',

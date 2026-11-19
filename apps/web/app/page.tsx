@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 
 import { FaqSection } from '@/components/faq-section';
 import { LedgerTool } from '@/components/ledger-tool';
+import { SiteHeader } from '@/components/site-header';
 import { FAQ_ITEMS, faqJsonLd } from '@/lib/seo/faq';
 import { siteUrl } from '@/lib/site-url';
 
@@ -52,6 +53,7 @@ export default function ToolPage(): JSX.Element {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_ITEMS)).replace(/</g, '\\u003c') }}
       />
+      <SiteHeader screen="tool" />
       <LedgerTool faq={<FaqSection items={FAQ_ITEMS} />} />
     </>
   );
