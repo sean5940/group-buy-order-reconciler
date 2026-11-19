@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { pricingTrigger, track, type PricingTrigger } from '@/lib/analytics/events';
 import { preregisterSubmitEvents } from '@/lib/limits';
 import { submitPreregistration } from '@/lib/preregister/submit';
+import { cn } from '@/lib/utils';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 import { stageAfterEdit, stageAfterResult, submitAction, type PreregisterStage } from './preregister-state';
@@ -131,7 +132,8 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
       <Button
         type="submit"
         data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302SubmitButton}
-        className="w-full"
+        // 하이드레이션 전에 막혀 있어도 주 버튼 색은 지킨다. 회색에서 주 색으로 넘어가는 번뜩임을 없앤다.
+        className={cn('w-full', !hydrated && !loading && 'disabled:bg-primary disabled:text-primary-foreground')}
         disabled={!hydrated || loading}
       >
         {loading ? '등록하는 중' : '출시 알림 받기'}

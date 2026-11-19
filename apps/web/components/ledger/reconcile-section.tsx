@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { track } from '@/lib/analytics/events';
 import type { Deposit } from '@/lib/bank/parse-bank';
 import type { OrdererResult } from '@/lib/reconcile/reconcile';
+import { isWideViewport } from '@/lib/layout';
 import { suggestOrderers, type NameSuggestion } from '@/lib/reconcile/suggest';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -281,10 +282,11 @@ export function ReconcileSection(): JSX.Element | null {
   const sectionRef = useRef<HTMLElement>(null);
   const result = reconcileResultOf(state);
 
-  // 「입금 맞춰 보기」 를 누를 때마다 결과로 스크롤한다.
+  // 「입금 맞춰 보기」 를 누를 때마다 결과로 스크롤한다. 폭 1024 이상에서는 결과가 주문표 옆에 이미 보여 옮기지 않는다(ADR-0004 2.4).
   useEffect(() => {
     if (state.reconcileScrollRequest <= handledScrollRequest) return;
     handledScrollRequest = state.reconcileScrollRequest;
+    if (isWideViewport()) return;
     sectionRef.current?.scrollIntoView({ block: 'start' });
   }, [state.reconcileScrollRequest]);
 

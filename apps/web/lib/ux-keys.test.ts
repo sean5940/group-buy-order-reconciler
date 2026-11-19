@@ -7,9 +7,9 @@ const I3_PREFIX = 'ux.group_buy_order_reconciler_i3.';
 const FIRST_PREFIX = 'ux.group_buy_order_reconciler.';
 const EPIC_PREFIX = 'ux.epic_20261119.';
 
-// 3차 레지스트리에 같은 요소가 없어 화면이 그대로 다는 2차 Key 28개(UX-i2-01 27개, UX-i2-02 1개).
+// 3차 레지스트리에 같은 요소가 없어 화면이 그대로 다는 2차 Key 27개(UX-i2-01 26개, UX-i2-02 1개).
+// 처음 안내 문단(empty_guide)은 에픽 20261119 의 value_line 이 대신해 뺐다.
 const I2_KEYS_KEPT = [
-  'ux.group_buy_order_reconciler_i2.01.empty_guide',
   'ux.group_buy_order_reconciler_i2.01.privacy_note',
   'ux.group_buy_order_reconciler_i2.01.order_source_title',
   'ux.group_buy_order_reconciler_i2.01.form_name_column',
@@ -122,9 +122,9 @@ describe('UX_KEYS 레지스트리', () => {
   const i3Values = values.filter((v) => v.startsWith(I3_PREFIX));
   const epicValues = values.filter((v) => v.startsWith(EPIC_PREFIX));
 
-  it('2차 Key 는 3차에 없는 요소의 28개만 남는다(UX-i2-01 27개, UX-i2-02 1개)', () => {
-    expect(i2Values).toHaveLength(28);
-    expect(i2Values.filter((v) => v.startsWith(`${I2_PREFIX}01.`))).toHaveLength(27);
+  it('2차 Key 는 3차에 없는 요소의 27개만 남는다(UX-i2-01 26개, UX-i2-02 1개)', () => {
+    expect(i2Values).toHaveLength(27);
+    expect(i2Values.filter((v) => v.startsWith(`${I2_PREFIX}01.`))).toHaveLength(26);
     expect(i2Values.filter((v) => v.startsWith(`${I2_PREFIX}02.`))).toHaveLength(1);
     expect([...i2Values].sort()).toEqual([...I2_KEYS_KEPT].sort());
   });
@@ -149,10 +149,10 @@ describe('UX_KEYS 레지스트리', () => {
     expect([...epicValues].sort()).toEqual([...EPIC_KEYS_FROM_BRIEF].sort());
   });
 
-  it('1차 Key 가 하나도 남지 않고 전체가 88개다', () => {
+  it('1차 Key 가 하나도 남지 않고 전체가 87개다', () => {
     const firstValues = values.filter((v) => v.startsWith(FIRST_PREFIX));
     expect(firstValues).toHaveLength(0);
-    expect(values).toHaveLength(88);
+    expect(values).toHaveLength(87);
   });
 
   it('값이 서로 겹치지 않는다', () => {
