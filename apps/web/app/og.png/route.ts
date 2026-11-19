@@ -1,14 +1,16 @@
 import { createElement } from 'react';
 import { ImageResponse } from 'next/og';
 
+import { THEME_TOKENS } from '@/lib/theme/tokens';
+
 // 정적 내보내기에서 빌드 때 한 번 만든다. 글자 없이 도형만 그려 글꼴을 밖에서 받지 않는다.
 export const dynamic = 'force-static';
 
-// ImageResponse 의 인라인 style 은 CSS 변수를 못 읽어 DESIGN.md 색을 값으로 적는다.
-const CANVAS = 'hsl(150, 9.1%, 95.7%)'; // canvas
-const SURFACE = 'hsl(0, 0%, 100%)'; // surface
-const HAIRLINE = 'hsl(154.3, 9.1%, 84.9%)'; // hairline
-const PRIMARY = 'hsl(170, 81.4%, 23.1%)'; // primary
+// ImageResponse 의 인라인 style 은 CSS 변수를 못 읽어 THEME_TOKENS 의 라이트 값을 직접 넣는다.
+const CANVAS = THEME_TOKENS.light.canvas;
+const SURFACE = THEME_TOKENS.light.surface;
+const HAIRLINE = THEME_TOKENS.light.hairline;
+const PRIMARY = THEME_TOKENS.light.primary;
 
 function box(left: number, top: number, width: number, height: number, background: string, border?: string) {
   return createElement('div', {
