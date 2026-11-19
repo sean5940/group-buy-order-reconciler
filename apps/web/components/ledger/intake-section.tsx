@@ -24,6 +24,7 @@ import {
   pasteChat,
   pickChatFile,
   pickFormFile,
+  primaryAction,
   processChat,
   processForm,
   toggleOrderColumn,
@@ -45,7 +46,7 @@ const SOURCES: { value: OrderSource; label: string; uxKey: string }[] = [
   { value: 'chat', label: '카톡 대화', uxKey: UX_KEYS.groupBuyOrderReconcilerI301SourceChat },
   { value: 'form', label: '폼 응답 CSV', uxKey: UX_KEYS.groupBuyOrderReconcilerI301SourceForm },
 ];
-const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 const SELECT_CLASS = `h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none ${FOCUS_RING}`;
 
 function subscribeNothing(): () => void {
@@ -107,7 +108,7 @@ function ErrorText(props: { children: string; ux?: string; alert?: boolean }): J
     <p
       role={props.alert ? 'alert' : undefined}
       data-ux-key={props.ux}
-      className="flex items-start gap-2 text-sm text-status-unpaid"
+      className="flex items-start gap-2 text-sm text-destructive"
     >
       <TriangleExclamationPoint aria-hidden className="mt-0.5 size-4 shrink-0" />
       {props.children}
@@ -126,14 +127,14 @@ function LoadingBlock(props: { sourceName: string; source: OrderSource }): JSX.E
       <p role="status" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LoadingStatus} className="font-semibold">
         {form ? '폼 응답을 읽는 중이에요' : '대화를 읽는 중이에요'}
       </p>
-      <div className="h-1 overflow-hidden rounded-full bg-muted">
+      <div className="h-1 overflow-hidden rounded-full bg-border">
         <div className="h-full w-1/3 rounded-full bg-primary motion-safe:animate-pulse" />
       </div>
       <p className="text-sm text-muted-foreground">파일은 이 기기 안에서만 읽어요. 대화가 길면 몇 초 걸려요.</p>
       <div aria-hidden className="flex flex-col gap-2">
-        <div className="h-4 w-1/2 rounded-sm bg-muted" />
-        <div className="h-4 rounded-sm bg-muted" />
-        <div className="h-4 rounded-sm bg-muted" />
+        <div className="h-4 w-1/2 rounded-sm bg-background" />
+        <div className="h-4 rounded-sm bg-background" />
+        <div className="h-4 rounded-sm bg-background" />
       </div>
     </div>
   );
@@ -174,8 +175,13 @@ function SourceRadios(props: { source: OrderSource }): JSX.Element {
   );
 }
 
-function ChatInput(props: { state: LedgerState; hydrated: boolean }): JSX.Element {
-  const { state, hydrated } = props;
+// 주 버튼 모양인 파일 고르기 버튼의 클래스. 하이드레이션 전에는 막혀 있어도 회색으로 번뜩이지 않게 주 색을 지킨다.
+function pickButtonClass(primary: boolean, hydrated: boolean): string | false {
+  return primary && cn('w-full', !hydrated && 'disabled:bg-primary disabled:text-primary-foreground');
+}
+
+function ChatInput(props: { state: LedgerState; hydrated: boolean; primary: boolean }): JSX.Element {
+  const { state, hydrated, primary } = props;
   const { error } = state;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatButtonRef = useRef<HTMLButtonElement>(null);
@@ -207,11 +213,11 @@ function ChatInput(props: { state: LedgerState; hydrated: boolean }): JSX.Elemen
           <Button
             ref={chatButtonRef}
             type="button"
-            variant="outline"
+            variant={primary ? 'default' : 'outline'}
             aria-describedby="chat-file-help"
             disabled={!hydrated}
             data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ChatFile}
-            className={cn(error?.kind === 'format' && 'border-2 border-status-unpaid')}
+            className={cn(pickButtonClass(primary, hydrated), error?.kind === 'format' && 'border-2 border-destructive')}
             onClick={() => fileInputRef.current?.click()}
           >
             <FileText aria-hidden />
@@ -334,8 +340,8 @@ function FormColumns(props: { form: FormState; columns: string[] }): JSX.Element
   );
 }
 
-function FormInput(props: { form: FormState; hydrated: boolean }): JSX.Element {
-  const { form, hydrated } = props;
+function FormInput(props: { form: FormState; hydrated: boolean; primary: boolean }): JSX.Element {
+  const { form, hydrated, primary } = props;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function onFiles(files: FileList | null): void {
@@ -366,11 +372,11 @@ function FormInput(props: { form: FormState; hydrated: boolean }): JSX.Element {
           )}
           <Button
             type="button"
-            variant="outline"
+            variant={primary ? 'default' : 'outline'}
             aria-describedby={form.table ? undefined : 'form-file-help'}
             disabled={!hydrated}
             data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301FormFile}
-            className={cn(form.error && 'border-2 border-status-unpaid')}
+            className={cn(pickButtonClass(primary, hydrated), form.error && 'border-2 border-destructive')}
             onClick={() => fileInputRef.current?.click()}
           >
             <FileText aria-hidden />
@@ -409,19 +415,22 @@ export function IntakeSection(): JSX.Element {
   const hydrated = useHydrated();
   const { error } = state;
   const noOrders = state.sheet !== null && state.sheet.orderers.length === 0;
+  // 주문 입력이 없으면 파일 고르기 버튼이 주 버튼 모양이고 「주문표 만들기」 는 못 누르는 모양이다.
+  // 입력이 들어오면 파일 고르기는 보조 모양이 되고 「주문표 만들기」 가 주 버튼 모양이다(버튼의 Key·글자·동작은 그대로).
+  const pickIsPrimary = primaryAction(state) === 'pick_order_file';
 
   return (
-    <section aria-labelledby="intake-title" className="flex flex-col gap-4 rounded-xl border bg-card p-4">
-      <h2 id="intake-title" className="text-lg font-bold">
+    <section aria-labelledby="intake-title" className="flex flex-col gap-4 rounded-xl bg-card p-4">
+      <h2 id="intake-title" className="border-b-2 border-foreground pb-3 text-lg font-bold">
         1. 주문과 상품표 넣기
       </h2>
 
       <SourceRadios source={state.source} />
 
       {state.source === 'form' ? (
-        <FormInput form={state.form} hydrated={hydrated} />
+        <FormInput form={state.form} hydrated={hydrated} primary={pickIsPrimary} />
       ) : (
-        <ChatInput state={state} hydrated={hydrated} />
+        <ChatInput state={state} hydrated={hydrated} primary={pickIsPrimary} />
       )}
 
       <div className="flex flex-col gap-2">
@@ -460,7 +469,7 @@ export function IntakeSection(): JSX.Element {
       <Button
         type="button"
         data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ProcessButton}
-        className="w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+        className="w-full"
         disabled={!canProcess(state) || state.processing}
         onClick={() => void startProcessing()}
       >

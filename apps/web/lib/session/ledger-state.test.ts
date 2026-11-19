@@ -15,6 +15,7 @@ import {
   chooseBankColumn,
   chooseNameColumn,
   chooseSource,
+  hasOrderInput,
   initialBankState,
   initialFormState,
   INITIAL_LEDGER_STATE,
@@ -28,6 +29,7 @@ import {
   pickFormFile,
   pressReset,
   pressWordmark,
+  primaryAction,
   processChat,
   processForm,
   readBank,
@@ -743,5 +745,50 @@ describe('미입금 안내 문구', () => {
     // 최유나엄마 30,000원은 최유나에게, 정도윤 25,000원은 박서준(22,000원 덜 냄)에게 이으면 남은 금액이 있는 사람이 없다.
     const settled = linkDeposit(linkDeposit(reconciled, 'd5', '최유나'), 'd6', '박서준');
     expect(visibleReminder(settled)).toBeNull();
+  });
+});
+
+describe('주 버튼 자리(primaryAction)와 주문 입력(hasOrderInput)', () => {
+  it('처음 상태와 받은 곳만 폼으로 바꾼 처음 상태는 파일 고르기가 주 버튼이고 주문 입력이 없다', () => {
+    const form = chooseSource(INITIAL_LEDGER_STATE, 'form');
+    expect(primaryAction(INITIAL_LEDGER_STATE)).toBe('pick_order_file');
+    expect(primaryAction(form)).toBe('pick_order_file');
+    expect(hasOrderInput(INITIAL_LEDGER_STATE)).toBe(false);
+    expect(hasOrderInput(form)).toBe(false);
+  });
+
+  it('대화 파일·붙여 넣은 대화·폼 응답 파일 중 하나가 들어오면 주문표 만들기가 주 버튼이다', () => {
+    const states = [
+      pickChatFile(INITIAL_LEDGER_STATE, fileOf('chat.txt')),
+      pasteChat(INITIAL_LEDGER_STATE, ANDROID_CHAT),
+      formPicked(),
+    ];
+    for (const state of states) {
+      expect(hasOrderInput(state)).toBe(true);
+      expect(primaryAction(state)).toBe('process');
+    }
+  });
+
+  it('공백만 붙여 넣은 대화는 주문 입력으로 치지 않는다', () => {
+    expect(hasOrderInput(pasteChat(INITIAL_LEDGER_STATE, '  \n '))).toBe(false);
+  });
+
+  it('주문 0건이라 넣기 단계에 남은 상태는 주문표가 없는 것으로 본다', () => {
+    const filled = { ...pasteChat(INITIAL_LEDGER_STATE, NO_ORDER_CHAT), productText: PRODUCTS };
+    const state = applyOutcome(filled, processChat(NO_ORDER_CHAT, PRODUCTS), '붙여 넣은 대화');
+    expect(state.stage).toBe('intake');
+    expect(primaryAction(state)).toBe('process');
+  });
+
+  it('주문표가 있고 거래내역이 없으면 주 버튼이 없다', () => {
+    expect(primaryAction(resultState())).toBeNull();
+  });
+
+  it('주문표가 있고 거래내역을 읽었으면 입금 맞춰 보기가 주 버튼이다', () => {
+    expect(primaryAction(readBank(resultState(), BANK_CSV, 'csv').state)).toBe('reconcile');
+  });
+
+  it('대조를 끝내면 주 버튼이 없다', () => {
+    expect(primaryAction(reconciledState())).toBeNull();
   });
 });

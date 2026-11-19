@@ -213,6 +213,26 @@ export function canProcess(state: LedgerState): boolean {
   return state.chatFile !== null || state.chatPaste.trim() !== '';
 }
 
+/** 지금 주 버튼 모양일 컨트롤. 주 버튼이 없으면 null 이다. */
+export type PrimaryAction = 'pick_order_file' | 'process' | 'reconcile' | null;
+
+/** 대화 파일·붙여 넣은 대화·폼 응답 파일 가운데 하나가 있으면 참이다(ADR-0004 2.5). */
+export function hasOrderInput(state: LedgerState): boolean {
+  return state.chatFile !== null || state.chatPaste.trim() !== '' || state.form.table !== null;
+}
+
+/**
+ * 지금 주 버튼 모양일 컨트롤 하나를 정한다(ADR-0004 2.5).
+ * 「주문표가 있다」 는 화면이 결과 단계를 그리는 조건(stage === 'result')이다.
+ * 주문 0건이라 넣기 단계에 남은 상태는 주문표가 없는 것으로 본다.
+ */
+export function primaryAction(state: LedgerState): PrimaryAction {
+  if (state.stage === 'result') {
+    return state.bank.read !== null && state.reconciled === null ? 'reconcile' : null;
+  }
+  return hasOrderInput(state) ? 'process' : 'pick_order_file';
+}
+
 /** 받은 곳을 바꾸면 다른 쪽에 넣은 것과 오류를 지운다. */
 export function chooseSource(state: LedgerState, source: OrderSource): LedgerState {
   if (state.source === source) return state;

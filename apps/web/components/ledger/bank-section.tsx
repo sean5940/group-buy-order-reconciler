@@ -21,6 +21,7 @@ import {
   canReconcile,
   chooseBankColumn,
   pasteBank,
+  primaryAction,
   readBank,
   readWorkbook,
   rejectBankFile,
@@ -32,7 +33,7 @@ import {
 import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
 const SELECT_CLASS =
-  'h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 function applyRead(read: { state: LedgerState; events: AnalyticsEvent[] }): void {
   updateLedgerState(() => read.state);
@@ -88,7 +89,7 @@ function BankErrorText(props: { kind: BankFailReason }): JSX.Element {
     <p
       role="alert"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankError}
-      className="flex items-start gap-2 text-sm text-status-unpaid"
+      className="flex items-start gap-2 text-sm text-destructive"
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
       {BANK_FAIL_MESSAGE[props.kind]}
@@ -146,7 +147,7 @@ function ColumnSelect(props: {
 // 은행 꼴을 알아봤을 때만 열 고르기 바로 위에 둔다. 열을 바꿔도 읽을 때 알아본 꼴이라 그대로 남는다.
 function BankPresetNotice(props: { label: string }): JSX.Element {
   return (
-    <div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
+    <div className="flex flex-col gap-1 rounded-lg bg-background p-3">
       <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankPreset} className="flex items-center gap-2 font-bold">
         <Landmark aria-hidden className="size-5 shrink-0" />
         {props.label} 거래내역으로 알아봤어요
@@ -156,8 +157,8 @@ function BankPresetNotice(props: { label: string }): JSX.Element {
   );
 }
 
-function ReadTable(props: { bank: BankState; presetLabel: string | null; reconciled: boolean }): JSX.Element | null {
-  const { bank, presetLabel, reconciled } = props;
+function ReadTable(props: { bank: BankState; presetLabel: string | null; primary: boolean }): JSX.Element | null {
+  const { bank, presetLabel, primary } = props;
   if (bank.read === null) return null;
   const { columns, rows } = bank.read.table;
   return (
@@ -184,12 +185,12 @@ function ReadTable(props: { bank: BankState; presetLabel: string | null; reconci
           onChange={(index) => chooseColumn('amountCol', index)}
         />
       </div>
-      {/* 대조가 끝나면 보조 버튼 모양으로 바꾼다. 화면의 주 버튼은 하나다(DESIGN.md Components). */}
+      {/* primaryAction 이 reconcile 일 때만 주 버튼 모양이다. 대조가 끝나면 보조 모양이다. 화면의 주 버튼은 하나다(DESIGN.md Components). */}
       <Button
         type="button"
-        variant={reconciled ? 'outline' : 'default'}
+        variant={primary ? 'default' : 'outline'}
         data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ReconcileButton}
-        className="w-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+        className="w-full"
         disabled={!canReconcile(bank)}
         onClick={startReconcile}
       >
@@ -201,7 +202,8 @@ function ReadTable(props: { bank: BankState; presetLabel: string | null; reconci
 
 // ③ 단계: 거래내역 파일이나 붙여 넣은 표를 읽고 입금자명·입금액 열을 고른다.
 export function BankSection(): JSX.Element {
-  const { bank, bankInput, bankFocusRequest, reconciled } = useLedgerState();
+  const state = useLedgerState();
+  const { bank, bankInput, bankFocusRequest } = state;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileButtonRef = useRef<HTMLButtonElement>(null);
   // 처음 그릴 때의 요청 번호. 가격 안내에 다녀와 다시 그릴 때는 포커스를 옮기지 않는다.
@@ -218,10 +220,14 @@ export function BankSection(): JSX.Element {
     <section
       aria-labelledby="bank-title"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankSection}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-4 rounded-xl bg-card p-4"
     >
       <div className="flex flex-col gap-1">
-        <h2 id="bank-title" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankTitle} className="text-lg font-bold">
+        <h2
+          id="bank-title"
+          data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankTitle}
+          className="border-b-2 border-foreground pb-3 text-lg font-bold"
+        >
           입금 대조
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -238,7 +244,7 @@ export function BankSection(): JSX.Element {
             aria-describedby="bank-file-help"
             aria-invalid={fileError !== null || undefined}
             data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301BankFile}
-            className={cn(fileError && 'border-2 border-status-unpaid')}
+            className={cn(fileError && 'border-2 border-destructive')}
             onClick={() => fileInputRef.current?.click()}
           >
             <FileText aria-hidden />
@@ -285,7 +291,11 @@ export function BankSection(): JSX.Element {
         </p>
       )}
 
-      <ReadTable bank={bank} presetLabel={bankInput?.preset?.preset.label ?? null} reconciled={reconciled !== null} />
+      <ReadTable
+        bank={bank}
+        presetLabel={bankInput?.preset?.preset.label ?? null}
+        primary={primaryAction(state) === 'reconcile'}
+      />
     </section>
   );
 }

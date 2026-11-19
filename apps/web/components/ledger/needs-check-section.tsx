@@ -22,9 +22,9 @@ export function NeedsCheckSection(props: { items: NeedsCheckItem[] }): JSX.Eleme
     <section
       aria-labelledby="needs-check-title"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301NeedsCheckSection}
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl bg-card p-4"
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-3">
         <h2
           id="needs-check-title"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301NeedsCheckTitle}
@@ -51,7 +51,7 @@ export function NeedsCheckSection(props: { items: NeedsCheckItem[] }): JSX.Eleme
               </span>
               <Badge variant="outline">{REASON_LABELS[item.reason]}</Badge>
             </div>
-            <p className="rounded-lg bg-muted p-3 text-[0.9375rem] break-words whitespace-pre-wrap">{item.text}</p>
+            <p className="rounded-lg bg-background p-3 text-[0.9375rem] break-words whitespace-pre-wrap">{item.text}</p>
           </li>
         ))}
       </ul>

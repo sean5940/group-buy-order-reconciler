@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from 'react';
+import { useEffect, useState, useSyncExternalStore, type JSX } from 'react';
 
+import { PAGE_CONTAINER_CLASS } from '@/components/page-container';
 import { Button } from '@/components/ui/button';
 import { readConsent, writeConsent, type Consent } from '@/lib/analytics/consent';
 import { track } from '@/lib/analytics/events';
 import { GA4_MEASUREMENT_ID, loadGa4 } from '@/lib/analytics/ga4';
 import { footerFirstVisitPending } from '@/lib/analytics/referral';
+import { CONSENT_BAND_ATTRIBUTE } from '@/lib/layout';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 // 같은 탭에서 고른 값을 배너에 알리는 구독자 목록이다.
@@ -31,7 +33,6 @@ export function ConsentBanner(): JSX.Element | null {
   const consent = useSyncExternalStore<Consent | undefined>(subscribe, clientSnapshot, serverSnapshot);
   // 저장이 막힌 브라우저에서도 누른 뒤에는 이번 방문 동안 닫아 둔다.
   const [chosen, setChosen] = useState(false);
-  const bannerRef = useRef<HTMLDivElement>(null);
   const visible = consent === null && !chosen;
 
   // 이미 허용한 재방문이면 첫 화면에서 GA4 를 넣는다.
@@ -39,18 +40,12 @@ export function ConsentBanner(): JSX.Element | null {
     if (readConsent() === 'accept') loadGa4(GA4_MEASUREMENT_ID);
   }, []);
 
-  // 배너가 떠 있는 동안 본문 아래 여백을 배너 높이만큼 둬서 마지막 내용이 배너에 가리지 않게 한다.
+  // 띠가 떠 있는 동안 html 에 data-consent-band 를 단다. 본문 아래 여백은 globals.css 규칙으로 띠 높이 상한만큼 생긴다.
   useEffect(() => {
-    const banner = bannerRef.current;
-    if (!visible || banner === null) return;
-    const observer = new ResizeObserver(() => {
-      document.body.style.paddingBottom = `${banner.offsetHeight}px`;
-    });
-    observer.observe(banner);
-    return () => {
-      observer.disconnect();
-      document.body.style.paddingBottom = '';
-    };
+    if (!visible) return;
+    const root = document.documentElement;
+    root.setAttribute(CONSENT_BAND_ATTRIBUTE, 'open');
+    return () => root.removeAttribute(CONSENT_BAND_ATTRIBUTE);
   }, [visible]);
 
   function choose(value: 'accept' | 'reject'): void {
@@ -67,22 +62,21 @@ export function ConsentBanner(): JSX.Element | null {
 
   return (
     <div
-      ref={bannerRef}
       role="region"
       aria-label="분석 쿠키 동의"
-      data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentBanner}
-      className="fixed inset-x-0 bottom-0 z-40 bg-card shadow-[0_-1px_0_var(--border),0_-6px_16px_hsl(162_18.5%_10.6%/0.10)]"
+      data-ux-key={UX_KEYS.epic2026111901ConsentBanner}
+      className="fixed inset-x-0 bottom-0 z-40 bg-band text-band-foreground"
     >
-      <div className="mx-auto flex max-w-160 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-        <p data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentText} className="flex-1 text-sm">
-          방문 통계를 위해 분석 쿠키를 써도 될까요? 넣은 파일 내용은 통계에 담지 않아요.
+      <div className={`${PAGE_CONTAINER_CLASS} flex items-center justify-between gap-3 py-3`}>
+        <p data-ux-key={UX_KEYS.epic2026111901ConsentText} className="flex-1 text-sm">
+          방문 통계용 분석 쿠키를 써도 될까요? 파일 내용은 담지 않아요.
         </p>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <Button
             type="button"
             variant="outline"
-            className="flex-1 sm:flex-none"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentReject}
+            className="h-11 border-band-foreground bg-transparent text-band-foreground hover:bg-band-foreground/15 hover:text-band-foreground focus-visible:outline-band-foreground"
+            data-ux-key={UX_KEYS.epic2026111901ConsentReject}
             data-sdlc-consent="reject"
             onClick={() => choose('reject')}
           >
@@ -91,8 +85,8 @@ export function ConsentBanner(): JSX.Element | null {
           <Button
             type="button"
             variant="outline"
-            className="flex-1 sm:flex-none"
-            data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ConsentAccept}
+            className="h-11 border-band-foreground bg-band-foreground text-band hover:bg-band-foreground/90 hover:text-band focus-visible:outline-band-foreground"
+            data-ux-key={UX_KEYS.epic2026111901ConsentAccept}
             data-sdlc-consent="accept"
             onClick={() => choose('accept')}
           >

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { pricingTrigger, track, type PricingTrigger } from '@/lib/analytics/events';
 import { preregisterSubmitEvents } from '@/lib/limits';
 import { submitPreregistration } from '@/lib/preregister/submit';
+import { cn } from '@/lib/utils';
 import { UX_KEYS } from '@/lib/ux-keys';
 
 import { stageAfterEdit, stageAfterResult, submitAction, type PreregisterStage } from './preregister-state';
@@ -65,7 +66,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
 
   if (stage === 'done') {
     return (
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+      <div className="flex flex-col gap-3 rounded-xl bg-card p-4">
         <p role="status" data-ux-key={UX_KEYS.groupBuyOrderReconcilerI202DoneMessage} className="flex items-start gap-2 font-semibold">
           <Check aria-hidden className="mt-0.5 size-5 shrink-0" />
           등록했어요. 구독이 열리면 이 주소로 알려 드릴게요.
@@ -84,7 +85,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
     <form
       noValidate
       aria-busy={loading}
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-3 rounded-xl bg-card p-4"
       onSubmit={(event) => void onSubmit(event)}
     >
       <div className="flex flex-col gap-2">
@@ -100,7 +101,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
           aria-invalid={stage === 'invalid' || undefined}
           aria-describedby="preregister-email-help"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302EmailInput}
-          className="read-only:bg-muted"
+          className="read-only:bg-background read-only:text-muted-foreground"
           onChange={() => setStage(stageAfterEdit)}
         />
         <div id="preregister-email-help">
@@ -108,7 +109,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
             <p
               role="alert"
               data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302EmailError}
-              className="flex items-start gap-2 text-sm text-status-unpaid"
+              className="flex items-start gap-2 text-sm text-destructive"
             >
               <TriangleExclamationPoint aria-hidden className="mt-0.5 size-4 shrink-0" />
               {errorText}
@@ -122,7 +123,7 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
         <p
           role="status"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302OfflineMessage}
-          className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm"
+          className="flex items-start gap-2 rounded-lg bg-background p-3 text-sm"
         >
           <WifiOff aria-hidden className="mt-0.5 size-4 shrink-0" />
           인터넷 연결이 없어 등록하지 못했어요. 연결된 뒤 다시 눌러 주세요.
@@ -131,7 +132,8 @@ export function PreregisterForm(props: { submit?: typeof submitPreregistration; 
       <Button
         type="submit"
         data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302SubmitButton}
-        className="w-full"
+        // 하이드레이션 전에 막혀 있어도 주 버튼 색은 지킨다. 회색에서 주 색으로 넘어가는 번뜩임을 없앤다.
+        className={cn('w-full', !hydrated && !loading && 'disabled:bg-primary disabled:text-primary-foreground')}
         disabled={!hydrated || loading}
       >
         {loading ? '등록하는 중' : '출시 알림 받기'}

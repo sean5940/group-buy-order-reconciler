@@ -5,10 +5,11 @@ import { UX_KEYS } from './ux-keys';
 const I2_PREFIX = 'ux.group_buy_order_reconciler_i2.';
 const I3_PREFIX = 'ux.group_buy_order_reconciler_i3.';
 const FIRST_PREFIX = 'ux.group_buy_order_reconciler.';
+const EPIC_PREFIX = 'ux.epic_20261119.';
 
-// 3차 레지스트리에 같은 요소가 없어 화면이 그대로 다는 2차 Key 28개(UX-i2-01 27개, UX-i2-02 1개).
+// 3차 레지스트리에 같은 요소가 없어 화면이 그대로 다는 2차 Key 27개(UX-i2-01 26개, UX-i2-02 1개).
+// 처음 안내 문단(empty_guide)은 에픽 20261119 의 value_line 이 대신해 뺐다.
 const I2_KEYS_KEPT = [
-  'ux.group_buy_order_reconciler_i2.01.empty_guide',
   'ux.group_buy_order_reconciler_i2.01.privacy_note',
   'ux.group_buy_order_reconciler_i2.01.order_source_title',
   'ux.group_buy_order_reconciler_i2.01.form_name_column',
@@ -39,12 +40,8 @@ const I2_KEYS_KEPT = [
 ];
 
 // brief 4.1 표(UX-i3-01 46개)와 4.2 표(UX-i3-02 8개)의 Key 를 글자 그대로 옮겼다.
+// 에픽 20261119 Key 로 바꿔 단 여섯(01 의 pricing_link·consent 넷, 02 의 tool_link)을 빼서 48개(41개·7개)다.
 const I3_KEYS_FROM_BRIEF = [
-  'ux.group_buy_order_reconciler_i3.01.pricing_link',
-  'ux.group_buy_order_reconciler_i3.01.consent_banner',
-  'ux.group_buy_order_reconciler_i3.01.consent_text',
-  'ux.group_buy_order_reconciler_i3.01.consent_accept',
-  'ux.group_buy_order_reconciler_i3.01.consent_reject',
   'ux.group_buy_order_reconciler_i3.01.order_source',
   'ux.group_buy_order_reconciler_i3.01.source_chat',
   'ux.group_buy_order_reconciler_i3.01.source_form',
@@ -86,7 +83,6 @@ const I3_KEYS_FROM_BRIEF = [
   'ux.group_buy_order_reconciler_i3.01.unpaid_title',
   'ux.group_buy_order_reconciler_i3.01.paid_group',
   'ux.group_buy_order_reconciler_i3.01.paid_title',
-  'ux.group_buy_order_reconciler_i3.02.tool_link',
   'ux.group_buy_order_reconciler_i3.02.pricing_title',
   'ux.group_buy_order_reconciler_i3.02.free_title',
   'ux.group_buy_order_reconciler_i3.02.paid_title',
@@ -94,6 +90,22 @@ const I3_KEYS_FROM_BRIEF = [
   'ux.group_buy_order_reconciler_i3.02.submit_button',
   'ux.group_buy_order_reconciler_i3.02.email_error',
   'ux.group_buy_order_reconciler_i3.02.offline_message',
+];
+
+// 에픽 20261119 레지스트리의 Key 12개(UX-epic-20261119-01 9개, -02 3개)를 글자 그대로 옮겼다.
+const EPIC_KEYS_FROM_BRIEF = [
+  'ux.epic_20261119.01.site_header',
+  'ux.epic_20261119.01.brand',
+  'ux.epic_20261119.01.pricing_link',
+  'ux.epic_20261119.01.page_body',
+  'ux.epic_20261119.01.value_line',
+  'ux.epic_20261119.01.consent_banner',
+  'ux.epic_20261119.01.consent_text',
+  'ux.epic_20261119.01.consent_accept',
+  'ux.epic_20261119.01.consent_reject',
+  'ux.epic_20261119.02.site_header',
+  'ux.epic_20261119.02.brand',
+  'ux.epic_20261119.02.tool_link',
 ];
 
 // 속성 이름은 Key 에서 'ux.' 를 떼고 '.'·'_' 뒤 글자를 대문자로 이은 이름이어야 한다.
@@ -108,10 +120,11 @@ describe('UX_KEYS 레지스트리', () => {
   const values = Object.values(UX_KEYS) as string[];
   const i2Values = values.filter((v) => v.startsWith(I2_PREFIX));
   const i3Values = values.filter((v) => v.startsWith(I3_PREFIX));
+  const epicValues = values.filter((v) => v.startsWith(EPIC_PREFIX));
 
-  it('2차 Key 는 3차에 없는 요소의 28개만 남는다(UX-i2-01 27개, UX-i2-02 1개)', () => {
-    expect(i2Values).toHaveLength(28);
-    expect(i2Values.filter((v) => v.startsWith(`${I2_PREFIX}01.`))).toHaveLength(27);
+  it('2차 Key 는 3차에 없는 요소의 27개만 남는다(UX-i2-01 26개, UX-i2-02 1개)', () => {
+    expect(i2Values).toHaveLength(27);
+    expect(i2Values.filter((v) => v.startsWith(`${I2_PREFIX}01.`))).toHaveLength(26);
     expect(i2Values.filter((v) => v.startsWith(`${I2_PREFIX}02.`))).toHaveLength(1);
     expect([...i2Values].sort()).toEqual([...I2_KEYS_KEPT].sort());
   });
@@ -122,17 +135,24 @@ describe('UX_KEYS 레지스트리', () => {
     expect(i2Values.map(elementName).filter((name) => i3Elements.has(name))).toEqual([]);
   });
 
-  it('3차 Key 가 brief 표의 54개와 하나도 다르지 않다(UX-i3-01 46개, UX-i3-02 8개)', () => {
-    expect(i3Values).toHaveLength(54);
-    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}01.`))).toHaveLength(46);
-    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}02.`))).toHaveLength(8);
+  it('3차 Key 가 에픽 Key 로 바꾼 여섯을 뺀 48개와 하나도 다르지 않다(UX-i3-01 41개, UX-i3-02 7개)', () => {
+    expect(i3Values).toHaveLength(48);
+    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}01.`))).toHaveLength(41);
+    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}02.`))).toHaveLength(7);
     expect([...i3Values].sort()).toEqual([...I3_KEYS_FROM_BRIEF].sort());
   });
 
-  it('1차 Key 가 하나도 남지 않고 전체가 82개다', () => {
+  it('에픽 20261119 Key 가 brief 목록의 12개와 하나도 다르지 않다(01 이 9개, 02 가 3개)', () => {
+    expect(epicValues).toHaveLength(12);
+    expect(epicValues.filter((v) => v.startsWith(`${EPIC_PREFIX}01.`))).toHaveLength(9);
+    expect(epicValues.filter((v) => v.startsWith(`${EPIC_PREFIX}02.`))).toHaveLength(3);
+    expect([...epicValues].sort()).toEqual([...EPIC_KEYS_FROM_BRIEF].sort());
+  });
+
+  it('1차 Key 가 하나도 남지 않고 전체가 87개다', () => {
     const firstValues = values.filter((v) => v.startsWith(FIRST_PREFIX));
     expect(firstValues).toHaveLength(0);
-    expect(values).toHaveLength(82);
+    expect(values).toHaveLength(87);
   });
 
   it('값이 서로 겹치지 않는다', () => {
