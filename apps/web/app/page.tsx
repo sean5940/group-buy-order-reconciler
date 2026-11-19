@@ -3,15 +3,18 @@ import type { JSX } from 'react';
 
 import { FaqSection } from '@/components/faq-section';
 import { LedgerTool } from '@/components/ledger-tool';
+import { PAGE_CONTAINER_CLASS } from '@/components/page-container';
 import { SiteHeader } from '@/components/site-header';
 import { FAQ_ITEMS, faqJsonLd } from '@/lib/seo/faq';
 import { siteUrl } from '@/lib/site-url';
+import { UX_KEYS } from '@/lib/ux-keys';
 
 // 루트 page 에는 layout 의 title.template('%s | 공구장부')이 붙지 않는다. 그래서 첫 화면 title 에
 // 서비스 이름이 빠지지 않게 이름까지 적은 글을 absolute 로 넣는다.
-const TITLE = '공구 주문서 엑셀 정리·은행 거래내역 엑셀 입금 확인·카톡 주문 정리·미입금 안내 문구 | 공구장부';
+// ADR-0004 2.8. 서비스 이름과 첫 화면의 얻는 것 문장의 뜻을 담는다.
+const TITLE = '공구장부 | 공구 주문서 엑셀 정리와 입금 확인';
 const DESCRIPTION =
-  '공구 정산이 막막할 때 카톡 주문 정리부터 공구 입금 확인까지 한 화면에서 해요. 카톡 PC 대화 주문 정리와 폼 응답 CSV 를 읽고, 공구 주문서 엑셀 정리용 xlsx 파일도 받아요. 은행 거래내역 엑셀 입금 확인 뒤 공구 미입금 안내 문구를 복사해 단톡방에 붙여 넣어요. 파일은 이 브라우저 안에서만 읽어요.';
+  '공구장부는 카톡 대화나 폼 응답을 넣으면 사람별 주문표를 만들고 입금까지 맞춰 보는 도구예요. 공구 주문서 엑셀 정리, 은행 거래내역 엑셀 입금 확인을 브라우저 안에서 끝내요.';
 
 // 자식 페이지의 openGraph 는 부모 값을 통째로 바꾸므로 여기서 완전하게 적는다.
 export const metadata: Metadata = {
@@ -54,7 +57,10 @@ export default function ToolPage(): JSX.Element {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_ITEMS)).replace(/</g, '\\u003c') }}
       />
       <SiteHeader screen="tool" />
-      <LedgerTool faq={<FaqSection items={FAQ_ITEMS} />} />
+      {/* 자주 묻는 질문은 서버에서 그려 정적 HTML 에 들어가야 해서 LedgerTool 에 props 로 넘긴다(ADR-0004 6절과 다른 점). */}
+      <main data-ux-key={UX_KEYS.epic2026111901PageBody} className={PAGE_CONTAINER_CLASS}>
+        <LedgerTool faq={<FaqSection items={FAQ_ITEMS} />} />
+      </main>
     </>
   );
 }

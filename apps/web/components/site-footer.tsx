@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { JSX } from 'react';
 
+import { PAGE_CONTAINER_CLASS } from '@/components/page-container';
+
 const LINK_CLASS =
   'inline-flex min-h-11 items-center rounded-md underline underline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -8,7 +10,7 @@ const LINK_CLASS =
 export function SiteFooter(): JSX.Element {
   return (
     <footer className="border-t">
-      <nav className="mx-auto flex max-w-160 flex-wrap gap-x-4 px-4 py-6 text-sm text-muted-foreground">
+      <nav className={`${PAGE_CONTAINER_CLASS} flex flex-wrap gap-x-4 py-6 text-sm text-muted-foreground`}>
         <Link href="/privacy/" prefetch={false} className={LINK_CLASS}>
           개인정보처리방침
         </Link>

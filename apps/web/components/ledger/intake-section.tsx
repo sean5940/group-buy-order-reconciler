@@ -24,6 +24,7 @@ import {
   pasteChat,
   pickChatFile,
   pickFormFile,
+  primaryAction,
   processChat,
   processForm,
   toggleOrderColumn,
@@ -174,8 +175,13 @@ function SourceRadios(props: { source: OrderSource }): JSX.Element {
   );
 }
 
-function ChatInput(props: { state: LedgerState; hydrated: boolean }): JSX.Element {
-  const { state, hydrated } = props;
+// 주 버튼 모양인 파일 고르기 버튼의 클래스. 하이드레이션 전에는 막혀 있어도 회색으로 번뜩이지 않게 주 색을 지킨다.
+function pickButtonClass(primary: boolean, hydrated: boolean): string | false {
+  return primary && cn('w-full', !hydrated && 'disabled:bg-primary disabled:text-primary-foreground');
+}
+
+function ChatInput(props: { state: LedgerState; hydrated: boolean; primary: boolean }): JSX.Element {
+  const { state, hydrated, primary } = props;
   const { error } = state;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatButtonRef = useRef<HTMLButtonElement>(null);
@@ -207,11 +213,11 @@ function ChatInput(props: { state: LedgerState; hydrated: boolean }): JSX.Elemen
           <Button
             ref={chatButtonRef}
             type="button"
-            variant="outline"
+            variant={primary ? 'default' : 'outline'}
             aria-describedby="chat-file-help"
             disabled={!hydrated}
             data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301ChatFile}
-            className={cn(error?.kind === 'format' && 'border-2 border-destructive')}
+            className={cn(pickButtonClass(primary, hydrated), error?.kind === 'format' && 'border-2 border-destructive')}
             onClick={() => fileInputRef.current?.click()}
           >
             <FileText aria-hidden />
@@ -334,8 +340,8 @@ function FormColumns(props: { form: FormState; columns: string[] }): JSX.Element
   );
 }
 
-function FormInput(props: { form: FormState; hydrated: boolean }): JSX.Element {
-  const { form, hydrated } = props;
+function FormInput(props: { form: FormState; hydrated: boolean; primary: boolean }): JSX.Element {
+  const { form, hydrated, primary } = props;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function onFiles(files: FileList | null): void {
@@ -366,11 +372,11 @@ function FormInput(props: { form: FormState; hydrated: boolean }): JSX.Element {
           )}
           <Button
             type="button"
-            variant="outline"
+            variant={primary ? 'default' : 'outline'}
             aria-describedby={form.table ? undefined : 'form-file-help'}
             disabled={!hydrated}
             data-ux-key={UX_KEYS.groupBuyOrderReconcilerI301FormFile}
-            className={cn(form.error && 'border-2 border-destructive')}
+            className={cn(pickButtonClass(primary, hydrated), form.error && 'border-2 border-destructive')}
             onClick={() => fileInputRef.current?.click()}
           >
             <FileText aria-hidden />
@@ -409,6 +415,9 @@ export function IntakeSection(): JSX.Element {
   const hydrated = useHydrated();
   const { error } = state;
   const noOrders = state.sheet !== null && state.sheet.orderers.length === 0;
+  // 주문 입력이 없으면 파일 고르기 버튼이 주 버튼 모양이고 「주문표 만들기」 는 못 누르는 모양이다.
+  // 입력이 들어오면 파일 고르기는 보조 모양이 되고 「주문표 만들기」 가 주 버튼 모양이다(버튼의 Key·글자·동작은 그대로).
+  const pickIsPrimary = primaryAction(state) === 'pick_order_file';
 
   return (
     <section aria-labelledby="intake-title" className="flex flex-col gap-4 rounded-xl bg-card p-4">
@@ -419,9 +428,9 @@ export function IntakeSection(): JSX.Element {
       <SourceRadios source={state.source} />
 
       {state.source === 'form' ? (
-        <FormInput form={state.form} hydrated={hydrated} />
+        <FormInput form={state.form} hydrated={hydrated} primary={pickIsPrimary} />
       ) : (
-        <ChatInput state={state} hydrated={hydrated} />
+        <ChatInput state={state} hydrated={hydrated} primary={pickIsPrimary} />
       )}
 
       <div className="flex flex-col gap-2">

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { JSX } from 'react';
 
+import { PAGE_CONTAINER_CLASS } from '@/components/page-container';
 import { SITE_HEADER_HEIGHT } from '@/lib/layout';
 import { UX_KEYS } from '@/lib/ux-keys';
 
@@ -17,7 +18,7 @@ export function SiteHeader(props: { screen: 'tool' | 'pricing' }): JSX.Element {
       data-ux-key={tool ? UX_KEYS.epic2026111901SiteHeader : UX_KEYS.epic2026111902SiteHeader}
       style={{ height: SITE_HEADER_HEIGHT }}
     >
-      <div className="mx-auto flex h-full max-w-160 items-center justify-between px-4">
+      <div className={`${PAGE_CONTAINER_CLASS} flex h-full items-center justify-between`}>
         {tool ? (
           <Link
             href="/"

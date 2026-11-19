@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type JSX } from 'react';
 
+import { PAGE_CONTAINER_CLASS } from '@/components/page-container';
 import { Button } from '@/components/ui/button';
 import { readConsent, writeConsent, type Consent } from '@/lib/analytics/consent';
 import { track } from '@/lib/analytics/events';
@@ -66,7 +67,7 @@ export function ConsentBanner(): JSX.Element | null {
       data-ux-key={UX_KEYS.epic2026111901ConsentBanner}
       className="fixed inset-x-0 bottom-0 z-40 bg-band text-band-foreground"
     >
-      <div className="mx-auto flex max-w-160 items-center justify-between gap-3 px-4 py-3 lg:max-w-280 lg:px-8">
+      <div className={`${PAGE_CONTAINER_CLASS} flex items-center justify-between gap-3 py-3`}>
         <p data-ux-key={UX_KEYS.epic2026111901ConsentText} className="flex-1 text-sm">
           방문 통계용 분석 쿠키를 써도 될까요? 파일 내용은 담지 않아요.
         </p>
