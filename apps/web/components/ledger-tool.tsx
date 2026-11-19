@@ -59,7 +59,9 @@ export function LedgerTool(props: { faq: ReactNode }): JSX.Element {
           <ReconcileSection />
           <ReminderSection />
         </div>
-        <div className="min-w-0 lg:col-span-12 lg:col-start-1 lg:row-start-3">{props.faq}</div>
+        <div key="faq" className="min-w-0 lg:col-span-12 lg:col-start-1 lg:row-start-3">
+          {props.faq}
+        </div>
       </div>
     );
   }
@@ -86,7 +88,10 @@ export function LedgerTool(props: { faq: ReactNode }): JSX.Element {
         <IntakeSection />
         {needsCheck}
       </div>
-      <div className="min-w-0 lg:col-span-5 lg:col-start-1 lg:row-start-2">{props.faq}</div>
+      {/* 두 트리의 FAQ 묶음에 같은 key 를 달아 주문표 유무가 바뀌어도 열어 둔 질문이 닫히지 않게 한다. */}
+      <div key="faq" className="min-w-0 lg:col-span-5 lg:col-start-1 lg:row-start-2">
+        {props.faq}
+      </div>
     </div>
   );
 }
