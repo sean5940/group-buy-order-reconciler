@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { JSX } from 'react';
 import { Check, Plus } from 'lucide-react';
 
+import { PAGE_CONTAINER_CLASS } from '@/components/page-container';
 import { PreregisterForm } from '@/components/preregister-form';
 import { PricingViewTracker } from '@/components/pricing-view-tracker';
 import { SiteHeader } from '@/components/site-header';
@@ -34,15 +35,15 @@ export default function PricingPage(): JSX.Element {
   return (
     <>
       <SiteHeader screen="pricing" />
-      <main className="mx-auto flex max-w-160 flex-col gap-4 px-4 py-6">
+      <main className={`${PAGE_CONTAINER_CLASS} grid gap-4 py-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8`}>
         <PricingViewTracker />
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 lg:col-span-7 lg:col-start-1 lg:row-start-1">
           <h1 data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302PricingTitle} className="text-[1.375rem] leading-snug font-extrabold">
             가격 안내
           </h1>
           <p>구독이 열리기 전까지는 지금 있는 기능을 모두 무료로 써요.</p>
         </div>
-        <section className="flex flex-col rounded-xl bg-card p-4">
+        <section className="flex flex-col rounded-xl bg-card p-4 lg:col-span-7 lg:col-start-1 lg:row-start-2">
           <div className="flex flex-col gap-3 pb-4">
             <h2
               data-ux-key={UX_KEYS.groupBuyOrderReconcilerI302FreeTitle}
@@ -74,7 +75,9 @@ export default function PricingPage(): JSX.Element {
             <p className="text-sm text-muted-foreground">구독 가격은 출시 알림에서 먼저 알려 드려요.</p>
           </div>
         </section>
-        <PreregisterForm />
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
+          <PreregisterForm />
+        </div>
       </main>
     </>
   );
