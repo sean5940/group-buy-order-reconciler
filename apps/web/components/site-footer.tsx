@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { JSX } from 'react';
 
 const LINK_CLASS =
-  'inline-flex min-h-11 items-center rounded-md underline underline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'inline-flex min-h-11 items-center rounded-md underline underline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 // 모든 화면 바닥의 법적 링크. 두 페이지는 아직 없어(S6 가 만든다) 미리 읽기를 끈다.
 export function SiteFooter(): JSX.Element {

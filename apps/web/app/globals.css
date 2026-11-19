@@ -1,119 +1,84 @@
 @import 'tailwindcss';
 
-@custom-variant dark (&:is(.dark *));
-
 /*
- * DESIGN.md 색 역할을 shadcn 테마 변수로 옮긴다(references/ui-quality.md 4절 표).
- * canvas → --background, surface → --card·--popover, ink → --foreground,
- * ink-muted → --muted-foreground, primary → --primary·--ring, hairline → --border,
- * control-border → --input. 줄 끝 주석은 DESIGN.md 원래 값이다.
- * 대조 상태 다섯(2차 금액 확인 필요 포함)은 --status-<상태>(글자)와 --status-<상태>-bg(바탕)로 둔다.
+ * DESIGN.md 색 역할을 shadcn 테마 변수로 옮긴다. 값과 변수 이름의 정본은 lib/theme/tokens.ts 다.
+ * canvas → --background, surface → --card, ink → --foreground, ink-muted → --muted-foreground,
+ * primary → --primary·--ring, on-primary → --primary-foreground, control-border → --input,
+ * hairline → --border, error → --destructive, band → --band, on-band → --band-foreground.
+ * 대조 상태 다섯은 --status-<상태>(글자)와 --status-<상태>-bg(바탕)로 둔다.
+ * shadcn 보조 변수는 위 역할 변수를 가리키기만 하고 따로 색을 두지 않는다.
  */
 :root {
   --radius: 0.5rem;
 
-  --background: hsl(150 9.1% 95.7%); /* canvas #F3F5F4 */
-  --foreground: hsl(162 18.5% 10.6%); /* ink #16201D */
-  --card: hsl(0 0% 100%); /* surface #FFFFFF */
-  --card-foreground: hsl(162 18.5% 10.6%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(162 18.5% 10.6%);
-  --primary: hsl(170 81.4% 23.1%); /* primary #0B6B5B */
-  --primary-foreground: hsl(0 0% 100%); /* on-primary #FFFFFF */
-  --secondary: hsl(150 9.1% 95.7%);
-  --secondary-foreground: hsl(162 18.5% 10.6%);
-  --muted: hsl(150 9.1% 95.7%);
-  --muted-foreground: hsl(158.6 8.4% 32.5%); /* ink-muted #4C5A55 */
-  --accent: hsl(150 9.1% 95.7%);
-  --accent-foreground: hsl(162 18.5% 10.6%);
-  --border: hsl(154.3 9.1% 84.9%); /* hairline #D5DCD9 */
-  --input: hsl(156.9 5.3% 51.6%); /* control-border #7D8A85 */
-  --ring: hsl(170 81.4% 23.1%); /* 포커스 링은 primary */
+  --background: #EAE4F2;
+  --foreground: #1E1A24;
+  --card: #FFFFFF;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #6A2A8A;
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--background);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--background);
+  --muted-foreground: #584F66;
+  --accent: var(--background);
+  --accent-foreground: var(--foreground);
+  --border: #D6CFE0;
+  --input: #7A7189;
+  --ring: #6A2A8A;
+  --destructive: #B3261E;
+  --band: #1E1A24;
+  --band-foreground: #FFFFFF;
 
-  --status-paid: hsl(139.6 60.5% 29.8%); /* #1E7A3C */
-  --status-paid-bg: hsl(137.1 38.9% 92.9%); /* #E6F4EA */
-  --status-unpaid: hsl(3.2 71.3% 41%); /* #B3261E */
-  --status-unpaid-bg: hsl(6 71.4% 94.5%);
-  --status-mismatch: hsl(39.1 100% 27.1%); /* #8A5A00 */
-  --status-mismatch-bg: hsl(43.9 100% 92%); /* #FFF4D6 */
-  --status-unmatched: hsl(246.9 45.5% 45.3%); /* #4B3FA8 */
-  --status-unmatched-bg: hsl(247.1 68% 95.1%); /* #ECEAFB */
-  /* 금액 확인 필요 바탕 #EEF1F0 은 청회색이지만 ui_lint 가 크림(#F4F1EA) 근접색으로 잡아 hex 를 이 줄에만 적는다. */
-  --status-amount-check: hsl(158.6 8.4% 32.5%); /* #4C5A55 */
-  --status-amount-check-bg: hsl(160 9.7% 93.9%);
+  --status-paid: #1E7A3C;
+  --status-paid-bg: #E6F4EA;
+  --status-unpaid: #B3261E;
+  --status-unpaid-bg: #FBE9E7;
+  --status-mismatch: #8A5A00;
+  --status-mismatch-bg: #FFF4D6;
+  --status-unmatched: #1F5C99;
+  --status-unmatched-bg: #E4EEF8;
+  --status-check: #584F66;
+  --status-check-bg: #EEEBF3;
 }
 
-.dark {
-  --background: hsl(160 15.8% 7.5%); /* dark canvas */
-  --foreground: hsl(160 13.6% 91.4%); /* dark ink #E6ECEA */
-  --card: hsl(165 13.3% 11.8%); /* dark surface #1A2220 */
-  --card-foreground: hsl(160 13.6% 91.4%);
-  --popover: hsl(165 13.3% 11.8%);
-  --popover-foreground: hsl(160 13.6% 91.4%);
-  --primary: hsl(167.5 49.5% 58%); /* dark primary #5FC9B3 */
-  --primary-foreground: hsl(167.5 60% 7.8%); /* dark on-primary #08201B */
-  --secondary: hsl(160 15.8% 7.5%);
-  --secondary-foreground: hsl(160 13.6% 91.4%);
-  --muted: hsl(160 15.8% 7.5%);
-  --muted-foreground: hsl(156.9 8.1% 68.4%); /* dark ink-muted #A8B5B0 */
-  --accent: hsl(160 15.8% 7.5%);
-  --accent-foreground: hsl(160 13.6% 91.4%);
-  --border: hsl(162 10.2% 19.2%); /* dark hairline #2C3633 */
-  --input: hsl(158.6 5.9% 46.3%); /* dark control-border #6F7D78 */
-  --ring: hsl(167.5 49.5% 58%);
-
-  --status-paid: hsl(138.6 51.5% 66.9%); /* #7FD69A */
-  --status-paid-bg: hsl(140.8 37.1% 13.7%); /* #16301F */
-  --status-unpaid: hsl(5.5 100% 78.6%); /* #FF9C92 */
-  --status-unpaid-bg: hsl(5.1 43.2% 15.9%); /* #3A1A17 */
-  --status-mismatch: hsl(40.9 85.3% 65.3%); /* #F2C25B */
-  --status-mismatch-bg: hsl(41.7 54.5% 12.9%); /* #33280F */
-  --status-unmatched: hsl(246.8 100% 84.5%); /* #B9B0FF */
-  --status-unmatched-bg: hsl(247.9 38% 19.6%); /* #241F45 */
-  --status-amount-check: hsl(156.9 8.1% 68.4%); /* #A8B5B0 */
-  --status-amount-check-bg: hsl(162 11.6% 16.9%); /* #26302D */
-}
-
-/* 시스템 설정이 다크이면 .dark 클래스 없이도 다크 값을 쓴다. */
+/* 시스템 설정이 다크이면 다크 값을 쓴다. 보조 변수는 역할 변수를 가리켜 다시 적지 않는다. */
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --background: hsl(160 15.8% 7.5%);
-    --foreground: hsl(160 13.6% 91.4%);
-    --card: hsl(165 13.3% 11.8%);
-    --card-foreground: hsl(160 13.6% 91.4%);
-    --popover: hsl(165 13.3% 11.8%);
-    --popover-foreground: hsl(160 13.6% 91.4%);
-    --primary: hsl(167.5 49.5% 58%);
-    --primary-foreground: hsl(167.5 60% 7.8%);
-    --secondary: hsl(160 15.8% 7.5%);
-    --secondary-foreground: hsl(160 13.6% 91.4%);
-    --muted: hsl(160 15.8% 7.5%);
-    --muted-foreground: hsl(156.9 8.1% 68.4%);
-    --accent: hsl(160 15.8% 7.5%);
-    --accent-foreground: hsl(160 13.6% 91.4%);
-    --border: hsl(162 10.2% 19.2%);
-    --input: hsl(158.6 5.9% 46.3%);
-    --ring: hsl(167.5 49.5% 58%);
+  :root {
+    --background: #17131F;
+    --foreground: #ECE8F2;
+    --card: #221D2C;
+    --primary: #C9A3F0;
+    --primary-foreground: #1D0F2B;
+    --muted-foreground: #B2A9C2;
+    --border: #3A3347;
+    --input: #857B96;
+    --ring: #C9A3F0;
+    --destructive: #FF9C92;
+    --band: #ECE8F2;
+    --band-foreground: #17131F;
 
-    --status-paid: hsl(138.6 51.5% 66.9%);
-    --status-paid-bg: hsl(140.8 37.1% 13.7%);
-    --status-unpaid: hsl(5.5 100% 78.6%);
-    --status-unpaid-bg: hsl(5.1 43.2% 15.9%);
-    --status-mismatch: hsl(40.9 85.3% 65.3%);
-    --status-mismatch-bg: hsl(41.7 54.5% 12.9%);
-    --status-unmatched: hsl(246.8 100% 84.5%);
-    --status-unmatched-bg: hsl(247.9 38% 19.6%);
-    --status-amount-check: hsl(156.9 8.1% 68.4%);
-    --status-amount-check-bg: hsl(162 11.6% 16.9%);
+    --status-paid: #7FD69A;
+    --status-paid-bg: #16301F;
+    --status-unpaid: #FF9C92;
+    --status-unpaid-bg: #3A1A17;
+    --status-mismatch: #F2C25B;
+    --status-mismatch-bg: #33280F;
+    --status-unmatched: #9CC7F2;
+    --status-unmatched-bg: #14283D;
+    --status-check: #B2A9C2;
+    --status-check-bg: #2C2638;
   }
 }
 
 @theme inline {
   --font-sans: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 2px);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -132,6 +97,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
 
   --color-status-paid: var(--status-paid);
   --color-status-paid-bg: var(--status-paid-bg);
@@ -141,8 +109,8 @@
   --color-status-mismatch-bg: var(--status-mismatch-bg);
   --color-status-unmatched: var(--status-unmatched);
   --color-status-unmatched-bg: var(--status-unmatched-bg);
-  --color-status-amount-check: var(--status-amount-check);
-  --color-status-amount-check-bg: var(--status-amount-check-bg);
+  --color-status-check: var(--status-check);
+  --color-status-check-bg: var(--status-check-bg);
 }
 
 @layer base {
@@ -155,5 +123,14 @@
   body {
     @apply bg-background text-foreground font-sans;
     line-height: 1.6;
+  }
+  /* 동의 띠가 떠 있는 동안 본문 끝이 띠에 가리지 않게 띠 높이 상한만큼 아래 여백을 둔다. */
+  html[data-consent-band="open"] body {
+    padding-bottom: 96px;
+  }
+  @media (min-width: 1024px) {
+    html[data-consent-band="open"] body {
+      padding-bottom: 68px;
+    }
   }
 }

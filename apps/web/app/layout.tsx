@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { JSX, ReactNode } from 'react';
 
 import { ConsentBanner } from '@/components/consent-banner';
@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: '공구장부', template: '%s | 공구장부' },
 };
+
+export const viewport: Viewport = { colorScheme: 'light dark' };
 
 export default function RootLayout(props: { children: ReactNode }): JSX.Element {
   return (

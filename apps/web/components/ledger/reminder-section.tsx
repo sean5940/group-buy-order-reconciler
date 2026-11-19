@@ -14,7 +14,7 @@ import { UX_KEYS } from '@/lib/ux-keys';
 import { finishReminderCopy, visibleReminder } from '@/lib/session/ledger-state';
 import { editReminder, footerOn, toggleFooter, type ReminderState } from '@/lib/session/reminder-state';
 
-const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 const COPY_RESULT: Record<ReminderState['copy'], string> = {
   idle: '',
@@ -49,13 +49,13 @@ export function ReminderSection(): JSX.Element | null {
     <section
       aria-labelledby="reminder-title"
       data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReminderSection}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-4"
+      className="flex flex-col gap-4 rounded-xl bg-card p-4"
     >
       <div className="flex flex-col gap-1">
         <h2
           id="reminder-title"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReminderTitle}
-          className="text-lg font-bold"
+          className="border-b-2 border-foreground pb-3 text-lg font-bold"
         >
           미입금 안내 문구
         </h2>
@@ -119,7 +119,7 @@ export function ReminderSection(): JSX.Element | null {
         <p
           role="status"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201ReminderCopied}
-          className={reminder.copy === 'failed' ? 'text-sm text-status-unpaid' : 'text-sm'}
+          className={reminder.copy === 'failed' ? 'text-sm text-destructive' : 'text-sm'}
         >
           {COPY_RESULT[reminder.copy]}
         </p>

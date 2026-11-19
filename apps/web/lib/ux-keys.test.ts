@@ -40,12 +40,8 @@ const I2_KEYS_KEPT = [
 ];
 
 // brief 4.1 표(UX-i3-01 46개)와 4.2 표(UX-i3-02 8개)의 Key 를 글자 그대로 옮겼다.
+// 에픽 20261119 Key 로 바꿔 단 여섯(01 의 pricing_link·consent 넷, 02 의 tool_link)을 빼서 48개(41개·7개)다.
 const I3_KEYS_FROM_BRIEF = [
-  'ux.group_buy_order_reconciler_i3.01.pricing_link',
-  'ux.group_buy_order_reconciler_i3.01.consent_banner',
-  'ux.group_buy_order_reconciler_i3.01.consent_text',
-  'ux.group_buy_order_reconciler_i3.01.consent_accept',
-  'ux.group_buy_order_reconciler_i3.01.consent_reject',
   'ux.group_buy_order_reconciler_i3.01.order_source',
   'ux.group_buy_order_reconciler_i3.01.source_chat',
   'ux.group_buy_order_reconciler_i3.01.source_form',
@@ -87,7 +83,6 @@ const I3_KEYS_FROM_BRIEF = [
   'ux.group_buy_order_reconciler_i3.01.unpaid_title',
   'ux.group_buy_order_reconciler_i3.01.paid_group',
   'ux.group_buy_order_reconciler_i3.01.paid_title',
-  'ux.group_buy_order_reconciler_i3.02.tool_link',
   'ux.group_buy_order_reconciler_i3.02.pricing_title',
   'ux.group_buy_order_reconciler_i3.02.free_title',
   'ux.group_buy_order_reconciler_i3.02.paid_title',
@@ -140,10 +135,10 @@ describe('UX_KEYS 레지스트리', () => {
     expect(i2Values.map(elementName).filter((name) => i3Elements.has(name))).toEqual([]);
   });
 
-  it('3차 Key 가 brief 표의 54개와 하나도 다르지 않다(UX-i3-01 46개, UX-i3-02 8개)', () => {
-    expect(i3Values).toHaveLength(54);
-    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}01.`))).toHaveLength(46);
-    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}02.`))).toHaveLength(8);
+  it('3차 Key 가 에픽 Key 로 바꾼 여섯을 뺀 48개와 하나도 다르지 않다(UX-i3-01 41개, UX-i3-02 7개)', () => {
+    expect(i3Values).toHaveLength(48);
+    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}01.`))).toHaveLength(41);
+    expect(i3Values.filter((v) => v.startsWith(`${I3_PREFIX}02.`))).toHaveLength(7);
     expect([...i3Values].sort()).toEqual([...I3_KEYS_FROM_BRIEF].sort());
   });
 
@@ -154,10 +149,10 @@ describe('UX_KEYS 레지스트리', () => {
     expect([...epicValues].sort()).toEqual([...EPIC_KEYS_FROM_BRIEF].sort());
   });
 
-  it('1차 Key 가 하나도 남지 않고 전체가 94개다', () => {
+  it('1차 Key 가 하나도 남지 않고 전체가 88개다', () => {
     const firstValues = values.filter((v) => v.startsWith(FIRST_PREFIX));
     expect(firstValues).toHaveLength(0);
-    expect(values).toHaveLength(94);
+    expect(values).toHaveLength(88);
   });
 
   it('값이 서로 겹치지 않는다', () => {

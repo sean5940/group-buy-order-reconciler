@@ -49,7 +49,6 @@ export function LinkPicker(props: { depositId: string; candidates: LinkCandidate
         <Button
           type="button"
           data-ux-key={UX_KEYS.groupBuyOrderReconcilerI201LinkConfirm}
-          className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
           disabled={choice === null}
           onClick={() => {
             if (choice !== null) updateLedgerState((s) => linkDeposit(s, depositId, choice));

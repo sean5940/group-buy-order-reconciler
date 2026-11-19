@@ -16,7 +16,7 @@ const badgeVariants = cva(
         unpaid: 'border-transparent bg-status-unpaid-bg text-status-unpaid',
         mismatch: 'border-transparent bg-status-mismatch-bg text-status-mismatch',
         unmatched: 'border-transparent bg-status-unmatched-bg text-status-unmatched',
-        amount_check: 'border-transparent bg-status-amount-check-bg text-status-amount-check',
+        amount_check: 'border-transparent bg-status-check-bg text-status-check',
       },
     },
     defaultVariants: {
