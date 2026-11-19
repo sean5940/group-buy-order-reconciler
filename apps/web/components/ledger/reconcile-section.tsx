@@ -31,6 +31,7 @@ interface GroupMeta {
   Icon: LucideIcon;
   groupKey: string;
   titleKey: string;
+  titleColor: string;
 }
 
 // 상태는 색·아이콘·글자 셋을 함께 쓴다(DESIGN.md Overview).
@@ -41,6 +42,7 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     Icon: CircleQuestionMark,
     groupKey: UX_KEYS.groupBuyOrderReconcilerI301UnmatchedGroup,
     titleKey: UX_KEYS.groupBuyOrderReconcilerI301UnmatchedTitle,
+    titleColor: 'text-status-unmatched',
   },
   mismatch: {
     label: '금액 불일치',
@@ -48,6 +50,7 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     Icon: EqualNot,
     groupKey: UX_KEYS.groupBuyOrderReconcilerI301MismatchGroup,
     titleKey: UX_KEYS.groupBuyOrderReconcilerI301MismatchTitle,
+    titleColor: 'text-status-mismatch',
   },
   unpaid: {
     label: '미입금',
@@ -55,6 +58,7 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     Icon: Circle,
     groupKey: UX_KEYS.groupBuyOrderReconcilerI301UnpaidGroup,
     titleKey: UX_KEYS.groupBuyOrderReconcilerI301UnpaidTitle,
+    titleColor: 'text-status-unpaid',
   },
   paid: {
     label: '입금 완료',
@@ -62,6 +66,7 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     Icon: CircleCheck,
     groupKey: UX_KEYS.groupBuyOrderReconcilerI301PaidGroup,
     titleKey: UX_KEYS.groupBuyOrderReconcilerI301PaidTitle,
+    titleColor: 'text-status-paid',
   },
   amount_check: {
     label: '금액 확인 필요',
@@ -69,6 +74,7 @@ const GROUPS: Record<ResultGroup['status'], GroupMeta> = {
     Icon: Search,
     groupKey: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckGroup,
     titleKey: UX_KEYS.groupBuyOrderReconcilerI201AmountCheckTitle,
+    titleColor: 'text-status-check',
   },
 };
 
@@ -233,7 +239,7 @@ function GroupBlock(props: {
   return (
     <div data-ux-key={meta.groupKey} className="flex flex-col gap-1 border-t pt-4">
       <div className="flex items-center gap-3">
-        <h3 data-ux-key={meta.titleKey}>
+        <h3 data-ux-key={meta.titleKey} className={meta.titleColor}>
           <Badge variant={group.status}>
             <Icon aria-hidden />
             {meta.label}

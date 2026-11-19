@@ -32,7 +32,7 @@ import {
 import { getLedgerState, updateLedgerState, useLedgerState } from '@/lib/session/ledger-store';
 
 const SELECT_CLASS =
-  'h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 function applyRead(read: { state: LedgerState; events: AnalyticsEvent[] }): void {
   updateLedgerState(() => read.state);

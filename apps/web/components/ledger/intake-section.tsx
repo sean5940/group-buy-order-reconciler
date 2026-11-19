@@ -45,7 +45,7 @@ const SOURCES: { value: OrderSource; label: string; uxKey: string }[] = [
   { value: 'chat', label: '카톡 대화', uxKey: UX_KEYS.groupBuyOrderReconcilerI301SourceChat },
   { value: 'form', label: '폼 응답 CSV', uxKey: UX_KEYS.groupBuyOrderReconcilerI301SourceForm },
 ];
-const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring';
 const SELECT_CLASS = `h-12 w-full rounded-md border border-input bg-card px-3 text-base outline-none ${FOCUS_RING}`;
 
 function subscribeNothing(): () => void {
